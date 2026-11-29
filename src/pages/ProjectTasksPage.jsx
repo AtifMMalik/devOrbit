@@ -108,13 +108,16 @@ export const ProjectTasksPage = () => {
       // Status
       if (statusFilter !== 'all') {
         const norm = (task.status || 'current').toLowerCase();
+        const isTaskDone = Boolean(task.isCompleted || task.is_completed || norm === 'done');
         const isHot = Boolean(task.isHotfix || (task.tags && task.tags.includes('hotfix')) || norm === 'hotfix');
-        if (statusFilter === 'hotfix') {
-          if (!isHot) return false;
+        if (statusFilter === 'done') {
+          if (!isTaskDone) return false;
+        } else if (statusFilter === 'hotfix') {
+          if (isTaskDone || !isHot) return false;
         } else if (statusFilter === 'current') {
-          if (isHot || norm !== 'current') return false;
+          if (isTaskDone || isHot || norm !== 'current') return false;
         } else if (statusFilter === 'later') {
-          if (isHot || norm !== 'later') return false;
+          if (isTaskDone || isHot || norm !== 'later') return false;
         } else if (norm !== statusFilter) {
           return false;
         }

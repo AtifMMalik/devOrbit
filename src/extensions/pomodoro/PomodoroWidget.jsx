@@ -1,15 +1,23 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Play, Pause, RotateCcw, Timer, CheckCircle, X } from 'lucide-react';
+import { useExtensionData } from '../core/hooks.js';
 
 export const PomodoroWidget = ({ compact = false, variant = 'compact' }) => {
+  const [extData, updateExtData] = useExtensionData('pomodoro', {
+    completedSessions: 0,
+    workMinutes: 25,
+    breakMinutes: 5,
+  });
+
   const [mode, setMode] = useState('work'); // 'work' | 'break'
-  const [timeLeft, setTimeLeft] = useState(25 * 60);
+  const workMinutes = extData?.workMinutes || 25;
+  const breakMinutes = extData?.breakMinutes || 5;
+  const [timeLeft, setTimeLeft] = useState(workMinutes * 60);
   const [isRunning, setIsRunning] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
-  const [completedSessions, setCompletedSessions] = useState(() => {
-    return parseInt(localStorage.getItem('devorbit_pomodoro_completed') || '0', 10);
-  });
+
+  const completedSessions = extData?.completedSessions || 0;
 
   const popoverRef = useRef(null);
 
@@ -21,19 +29,20 @@ export const PomodoroWidget = ({ compact = false, variant = 'compact' }) => {
       }, 1000);
     } else if (timeLeft === 0) {
       if (mode === 'work') {
-        const next = completedSessions + 1;
-        setCompletedSessions(next);
-        localStorage.setItem('devorbit_pomodoro_completed', String(next));
+        updateExtData((prev) => ({
+          ...prev,
+          completedSessions: (prev?.completedSessions || 0) + 1,
+        }));
         setMode('break');
-        setTimeLeft(5 * 60);
+        setTimeLeft(breakMinutes * 60);
       } else {
         setMode('work');
-        setTimeLeft(25 * 60);
+        setTimeLeft(workMinutes * 60);
       }
       setIsRunning(false);
     }
     return () => clearInterval(timer);
-  }, [isRunning, timeLeft, mode, completedSessions]);
+  }, [isRunning, timeLeft, mode, breakMinutes, workMinutes, updateExtData]);
 
   // Click outside to dismiss popover
   useEffect(() => {

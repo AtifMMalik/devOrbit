@@ -4,10 +4,7 @@
 export const DEFAULT_MARKDOWN_FIELDS = [
   { id: 'title', label: 'Title', enabled: true },
   { id: 'description', label: 'Description', enabled: true },
-  { id: 'prompt', label: 'Prompt', enabled: true },
-  { id: 'subtasks', label: 'Subtasks', enabled: true },
   { id: 'priority', label: 'Priority', enabled: true },
-  { id: 'tags', label: 'Tags', enabled: true },
 ];
 
 /**

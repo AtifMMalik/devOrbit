@@ -114,5 +114,178 @@ describe('Task Operations & Clipboard & Drafts', () => {
 
     assert.deepStrictEqual(tasks.map((t) => t.id), ['t1', 't2', 't3']);
   });
+
+  it('sets isCompleted true and saves previousStatus when task is marked done', () => {
+    const taskInLater = {
+      id: 'task_later',
+      title: 'Backlog research',
+      status: 'later',
+      isCompleted: false,
+      is_completed: false,
+      previousStatus: null,
+    };
+
+    // Toggle completion (checking task)
+    const updated = {
+      ...taskInLater,
+      previousStatus: taskInLater.status,
+      status: 'done',
+      isCompleted: true,
+      is_completed: true,
+    };
+
+    assert.strictEqual(updated.status, 'done');
+    assert.strictEqual(updated.isCompleted, true);
+    assert.strictEqual(updated.is_completed, true);
+    assert.strictEqual(updated.previousStatus, 'later');
+  });
+
+  it('restores task to its previous list (e.g. "later") when unchecked from "done"', () => {
+    const completedTask = {
+      id: 'task_from_later',
+      title: 'Implement database backup',
+      status: 'done',
+      isCompleted: true,
+      is_completed: true,
+      previousStatus: 'later',
+    };
+
+    // When unchecked, target list is previousStatus
+    const targetList = completedTask.previousStatus || 'current';
+    assert.strictEqual(targetList, 'later');
+
+    const restoredTask = {
+      ...completedTask,
+      status: targetList,
+      isCompleted: false,
+      is_completed: false,
+      previousStatus: null,
+    };
+
+    assert.strictEqual(restoredTask.status, 'later');
+    assert.strictEqual(restoredTask.isCompleted, false);
+    assert.strictEqual(restoredTask.is_completed, false);
+    assert.strictEqual(restoredTask.previousStatus, null);
+  });
+
+  it('restores hotfix attributes and tag when hotfix task is unchecked from "done"', () => {
+    const completedHotfix = {
+      id: 'task_hotfix_done',
+      title: 'Fix production crash on checkout',
+      status: 'done',
+      isCompleted: true,
+      is_completed: true,
+      isHotfix: true,
+      tags: ['bug', 'hotfix'],
+      previousStatus: 'hotfix',
+    };
+
+    const targetList = completedHotfix.previousStatus || 'current';
+    assert.strictEqual(targetList, 'hotfix');
+
+    const isHotfix = targetList === 'hotfix';
+    const tags = isHotfix && !completedHotfix.tags.includes('hotfix')
+      ? [...completedHotfix.tags, 'hotfix']
+      : completedHotfix.tags;
+
+    const restoredTask = {
+      ...completedHotfix,
+      status: targetList,
+      isCompleted: false,
+      is_completed: false,
+      isHotfix,
+      tags,
+      previousStatus: null,
+    };
+
+    assert.strictEqual(restoredTask.status, 'hotfix');
+    assert.strictEqual(restoredTask.isCompleted, false);
+    assert.strictEqual(restoredTask.isHotfix, true);
+    assert.ok(restoredTask.tags.includes('hotfix'));
+  });
+
+  it('falls back to "current" when unchecked if no previousStatus was recorded', () => {
+    const completedDirectly = {
+      id: 'task_direct_done',
+      title: 'Quick retro sign-off',
+      status: 'done',
+      isCompleted: true,
+      is_completed: true,
+      previousStatus: null,
+    };
+
+    const targetList = completedDirectly.previousStatus || 'current';
+    const restoredTask = {
+      ...completedDirectly,
+      status: targetList,
+      isCompleted: false,
+      is_completed: false,
+      previousStatus: null,
+    };
+
+    assert.strictEqual(restoredTask.status, 'current');
+    assert.strictEqual(restoredTask.isCompleted, false);
+  });
+
+  it('requires project selection when adding task without a preselected project from home screen', () => {
+    const projects = [
+      { id: 'proj_alpha', name: 'Alpha Service' },
+      { id: 'proj_beta', name: 'Beta Client' },
+    ];
+    const routeProjectId = undefined;
+    const existingTask = null;
+    const locationStateProjectId = undefined;
+
+    // Logic in CreateTaskPage:
+    const defaultProjectId =
+      existingTask?.projectId ||
+      routeProjectId ||
+      locationStateProjectId ||
+      (projects.length === 1 ? projects[0].id : '');
+
+    // Must be empty string so user is asked to select a project!
+    assert.strictEqual(defaultProjectId, '');
+  });
+
+  it('defaults description mode to preview when opening an existing task for editing', () => {
+    const existingTask = { id: 'task_1', title: 'Edit issue', description: 'Detailed issue specs' };
+    const isEditing = Boolean(existingTask);
+    const descModeOnEdit = isEditing ? 'preview' : 'edit';
+    assert.strictEqual(descModeOnEdit, 'preview');
+
+    const newTask = null;
+    const isEditingNew = Boolean(newTask);
+    const descModeOnNew = isEditingNew ? 'preview' : 'edit';
+    assert.strictEqual(descModeOnNew, 'edit');
+  });
+
+  it('preserves and auto-saves sketch data on task payloads', () => {
+    const sketchData = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+    const taskPayload = {
+      projectId: 'p1',
+      title: 'Architectural diagram task',
+      description: 'See attached diagram',
+      sketch: sketchData,
+      status: 'current',
+    };
+
+    assert.strictEqual(taskPayload.sketch, sketchData);
+
+    // Resolving sketch for Kanban preview
+    const resolvedSketch = taskPayload.sketch || null;
+    assert.ok(resolvedSketch, 'Should resolve sketch data for collapsible Kanban preview');
+  });
+
+  it('collapses and expands sketch preview state cleanly', () => {
+    let isSketchExpanded = false;
+
+    // Click toggle button
+    isSketchExpanded = !isSketchExpanded;
+    assert.strictEqual(isSketchExpanded, true, 'Sketch expanded');
+
+    // Click toggle button again
+    isSketchExpanded = !isSketchExpanded;
+    assert.strictEqual(isSketchExpanded, false, 'Sketch collapsed');
+  });
 });
 

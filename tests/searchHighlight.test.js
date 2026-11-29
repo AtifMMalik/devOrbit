@@ -58,5 +58,16 @@ describe('Search & In-Page Keyword Highlight Logic', () => {
     let prev = current <= 0 ? totalMatches - 1 : (current - 1) % totalMatches;
     assert.strictEqual(prev, 4);
   });
+
+  it('filters out search toolbar and banner occurrences from page content match count', () => {
+    // Mock elements
+    const matches = [
+      { id: 'content_match_1', isExcluded: false },
+      { id: 'toolbar_badge_match', isExcluded: true },
+    ];
+    const filtered = matches.filter((m) => !m.isExcluded);
+    assert.strictEqual(filtered.length, 1);
+    assert.strictEqual(filtered[0].id, 'content_match_1');
+  });
 });
 

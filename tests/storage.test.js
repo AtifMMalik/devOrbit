@@ -42,16 +42,27 @@ describe('Storage & Data Sanitization', () => {
           deadline: '2026-11-20',
           completionNote: 'Tested and verified against OAuth2 RFC.',
           isHotfix: true,
+          sketch: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
           status: 'current',
           priority: 'urgent',
           tags: ['auth', 'hotfix'],
+        },
+        {
+          id: 'task_200',
+          projectId: 'proj_1',
+          title: 'Deploy to Cloud Run',
+          status: 'done',
+          isCompleted: true,
+          is_completed: true,
+          previousStatus: 'later',
+          priority: 'high',
         },
       ],
       notes: [],
     };
 
     const sanitized = sanitizeWorkspaceData(rawData);
-    assert.strictEqual(sanitized.tasks.length, 1);
+    assert.strictEqual(sanitized.tasks.length, 2);
     const t = sanitized.tasks[0];
     assert.strictEqual(t.title, 'Implement OAuth with PKCE');
     assert.strictEqual(t.taskPrompt, 'Generate PKCE code verifier and code challenge using SHA-256 in browser SubtleCrypto.');
@@ -59,8 +70,17 @@ describe('Storage & Data Sanitization', () => {
     assert.strictEqual(t.dueDate, '2026-11-20');
     assert.strictEqual(t.completionNote, 'Tested and verified against OAuth2 RFC.');
     assert.strictEqual(t.isHotfix, true);
+    assert.strictEqual(t.sketch, 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==');
+    assert.strictEqual(t.isCompleted, false);
+    assert.strictEqual(t.is_completed, false);
     assert.ok(t.createdAt);
     assert.ok(t.updatedAt);
+
+    const doneTask = sanitized.tasks[1];
+    assert.strictEqual(doneTask.status, 'done');
+    assert.strictEqual(doneTask.isCompleted, true);
+    assert.strictEqual(doneTask.is_completed, true);
+    assert.strictEqual(doneTask.previousStatus, 'later');
   });
 
   it('correctly handles soft-deleted tasks in deletedTasks and enforces 30-day purge', () => {

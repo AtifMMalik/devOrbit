@@ -28,12 +28,13 @@ import { SpellCheckInput, SpellCheckTextarea } from '../components/common/SpellC
 import { RichImageDescriptionEditor } from '../components/common/RichImageDescriptionEditor';
 import { processDescriptionImage } from '../utils/imageUtils';
 import { generateId } from '../utils/idGenerator';
-import { highlightText, cycleOnPageMatch } from '../utils/searchHighlight';
+import { highlightText, cycleOnPageMatch, getPageSearchMatches } from '../utils/searchHighlight';
 import { formatSingleTaskToMarkdown } from '../utils/issueExporter';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { useToast } from '../context/ToastContext';
 import { useExtensions } from '../extensions/ExtensionContext';
 import { SketchboardCanvas } from '../extensions/sketchboard/SketchboardCanvas';
+import { getSketchIllustration, saveSketchIllustration, deleteSketchIllustration } from '../extensions/sketchboard/sketchStorage';
 
 const DRAFT_STORAGE_KEY = 'devorbit_task_draft';
 const QUICK_TAGS = ['feature', 'bug', 'hotfix', 'documentation', 'refactor', 'testing', 'ui/ux', 'api'];
@@ -55,6 +56,7 @@ export const CreateTaskPage = () => {
   } = useWorkspace();
   const { toastSuccess, toastError, toastInfo } = useToast();
   const { isExtensionActive } = useExtensions();
+  const isPromptExtensionActive = isExtensionActive ? isExtensionActive('task-prompt') : false;
 
   const editingTaskId = routeTaskId || location.state?.taskId || location.state?.task?.id;
   const existingTask = editingTaskId ? getTask(editingTaskId) : null;
@@ -64,9 +66,7 @@ export const CreateTaskPage = () => {
     existingTask?.projectId ||
     routeProjectId ||
     location.state?.projectId ||
-    activeProjectId ||
-    projects[0]?.id ||
-    '';
+    (projects.length === 1 ? projects[0].id : '');
 
   const initialStatus =
     existingTask?.status ||
@@ -95,7 +95,7 @@ export const CreateTaskPage = () => {
   const [tagInput, setTagInput] = useState('');
   const [subtasks, setSubtasks] = useState(existingTask?.subtasks || []);
   const [newSubtaskText, setNewSubtaskText] = useState('');
-  const [descMode, setDescMode] = useState('edit');
+  const [descMode, setDescMode] = useState(() => (isEditing ? 'preview' : 'edit'));
   const [isCopied, setIsCopied] = useState(false);
   const [isDescCopied, setIsDescCopied] = useState(false);
   const [isTaskCopied, setIsTaskCopied] = useState(false);
@@ -104,6 +104,17 @@ export const CreateTaskPage = () => {
   const [isUnsavedConfirmOpen, setIsUnsavedConfirmOpen] = useState(false);
   const [isProcessingDescImg, setIsProcessingDescImg] = useState(false);
   const descImageInputRef = useRef(null);
+  const titleInputRef = useRef(null);
+
+  // Autofocus task title when opening new task screen
+  useEffect(() => {
+    if (!isEditing) {
+      const timer = setTimeout(() => {
+        titleInputRef.current?.focus?.();
+      }, 70);
+      return () => clearTimeout(timer);
+    }
+  }, [isEditing]);
 
   // Baseline task values for dirty checking (Requirement 1)
   const initialTaskValuesRef = useRef(
@@ -150,6 +161,7 @@ export const CreateTaskPage = () => {
         setProjectId(pId);
         setTitle(tTitle);
         setDescription(tDesc);
+        setDescMode('preview');
         setSketchUrl(existingTask.sketch || '');
         setTaskPrompt(tPrompt);
         setStatus(tStatus);
@@ -298,18 +310,11 @@ export const CreateTaskPage = () => {
     }
   }, [isEditing, projectId, title, description, taskPrompt, status, priority, deadline, isHotfix, tags, subtasks]);
 
-  // Auto-switch to preview mode if description matches searchKeyword
-  useEffect(() => {
-    if (searchKeyword && description && description.toLowerCase().includes(searchKeyword.toLowerCase())) {
-      setDescMode('preview');
-    }
-  }, [searchKeyword, description]);
-
   // Compute on-page matches and auto-scroll to the first match
   useEffect(() => {
     if (searchKeyword && searchKeyword.trim()) {
       const timer = setTimeout(() => {
-        const matches = document.querySelectorAll('mark.search-highlight');
+        const matches = getPageSearchMatches();
         setTotalMatches(matches.length);
         if (matches.length > 0) {
           setActiveMatchIndex(0);
@@ -556,13 +561,17 @@ export const CreateTaskPage = () => {
       return;
     }
 
+    const finalSketch = sketchUrl || getSketchIllustration(existingTask?.id || 'new_task') || '';
+    const isDone = status === 'done';
     const payload = {
       projectId,
       title: title.trim(),
       description: description.trim(),
-      sketch: sketchUrl,
+      sketch: finalSketch,
       taskPrompt: taskPrompt.trim(),
       status,
+      isCompleted: isDone,
+      is_completed: isDone,
       priority,
       deadline: deadline.trim(),
       dueDate: deadline.trim(),
@@ -578,6 +587,9 @@ export const CreateTaskPage = () => {
       const wasDone = existingTask.status === 'done';
       const isNowDone = status === 'done';
       updateTask(existingTask.id, payload);
+      if (finalSketch) {
+        saveSketchIllustration(existingTask.id, finalSketch);
+      }
 
       if (!wasDone && isNowDone) {
         triggerConfetti();
@@ -586,7 +598,11 @@ export const CreateTaskPage = () => {
       toastSuccess('Task saved successfully');
       navigate(`/project/${projectId}/tasks`);
     } else {
-      createTask(payload);
+      const created = createTask(payload);
+      if (finalSketch && created?.id) {
+        saveSketchIllustration(created.id, finalSketch);
+        deleteSketchIllustration('new_task');
+      }
       try {
         localStorage.removeItem(DRAFT_STORAGE_KEY);
       } catch (_err) {
@@ -711,6 +727,8 @@ export const CreateTaskPage = () => {
       {/* In-Page Search & Navigation Toolbar (If search query active) */}
       {searchKeyword && (
         <div
+          className="page-search-toolbar"
+          data-search-exclude="true"
           style={{
             padding: 'var(--space-2) var(--space-4)',
             backgroundColor: 'rgba(245, 158, 11, 0.1)',
@@ -726,7 +744,7 @@ export const CreateTaskPage = () => {
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
             <span style={{ fontWeight: 'var(--font-weight-medium)', color: 'var(--text-primary)' }}>
-              Page Search: <mark className="search-highlight" style={{ fontWeight: 'bold' }}>{searchKeyword}</mark>
+              Page Search: <span style={{ backgroundColor: 'var(--search-highlight-active-bg)', color: 'var(--search-highlight-active-text)', padding: '1px 6px', borderRadius: 'var(--radius-xs)', fontWeight: 'bold' }}>{searchKeyword}</span>
             </span>
             <span style={{ color: 'var(--text-muted)' }}>
               {totalMatches > 0
@@ -836,43 +854,52 @@ export const CreateTaskPage = () => {
       )}
 
       <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-5)' }}>
-        {/* Project Selector (Shown in Edit Mode) */}
-        {isEditing && (
-          <div
-            className="card"
+        {/* Target Project Selector (Always visible to select/confirm project) */}
+        <div
+          className="card"
+          style={{
+            padding: 'var(--space-3) var(--space-5)',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 'var(--space-3)',
+            backgroundColor: 'var(--bg-surface)',
+            border: !projectId ? '1px solid var(--color-primary)' : '1px solid var(--border-default)',
+            flexWrap: 'wrap',
+          }}
+        >
+          <label style={{ fontSize: 'var(--text-xs)', fontWeight: 'var(--font-weight-semibold)', color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>
+            Target Project <span style={{ color: '#f43f5e' }}>*</span>:
+          </label>
+          <select
+            value={projectId}
+            onChange={(e) => setProjectId(e.target.value)}
             style={{
-              padding: 'var(--space-3) var(--space-5)',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 'var(--space-3)',
-              backgroundColor: 'var(--bg-surface)',
+              fontSize: 'var(--text-xs)',
+              padding: '6px 10px',
+              borderRadius: 'var(--radius-sm)',
+              backgroundColor: 'var(--bg-app)',
+              color: projectId ? 'var(--text-primary)' : 'var(--text-muted)',
+              border: '1px solid var(--border-default)',
+              flex: 1,
+              maxWidth: '360px',
+              minWidth: '220px',
             }}
           >
-            <label style={{ fontSize: 'var(--text-xs)', fontWeight: 'var(--font-weight-semibold)', color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>
-              Target Project:
-            </label>
-            <select
-              value={projectId}
-              onChange={(e) => setProjectId(e.target.value)}
-              style={{
-                fontSize: 'var(--text-xs)',
-                padding: '6px 10px',
-                borderRadius: 'var(--radius-sm)',
-                backgroundColor: 'var(--bg-app)',
-                color: 'var(--text-primary)',
-                border: '1px solid var(--border-default)',
-                flex: 1,
-                maxWidth: '360px',
-              }}
-            >
-              {projects.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
+            {(!projectId || !routeProjectId) && (
+              <option value="">-- Select Target Project (Required) --</option>
+            )}
+            {projects.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+          {!projectId && (
+            <span style={{ fontSize: '11px', color: 'var(--color-primary)', fontStyle: 'italic' }}>
+              Please select which project this task belongs to
+            </span>
+          )}
+        </div>
 
         {/* Task Title with Description-style header & Hotfix toggle */}
         <div
@@ -925,6 +952,8 @@ export const CreateTaskPage = () => {
           </div>
 
           <SpellCheckInput
+            inputRef={titleInputRef}
+            autoFocus={!isEditing}
             type="text"
             placeholder="e.g. Implement resilient WebSocket connection retry logic..."
             value={title}
@@ -978,7 +1007,8 @@ export const CreateTaskPage = () => {
           >
             <SketchboardCanvas
               entityId={existingTask?.id || 'new_task'}
-              initialDataUrl={sketchUrl}
+              initialDataUrl={sketchUrl || getSketchIllustration(existingTask?.id || 'new_task') || ''}
+              onChange={(dataUrl) => setSketchUrl(dataUrl)}
               onSave={(dataUrl) => {
                 setSketchUrl(dataUrl);
                 toastSuccess('Task illustration saved');
@@ -990,76 +1020,79 @@ export const CreateTaskPage = () => {
           </div>
         )}
 
-        {/* Task Prompt Box - Requirement 5 & 8 */}
-        <div
-          className="card"
-          style={{
-            padding: 'var(--space-4) var(--space-5)',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 'var(--space-2-5)',
-            backgroundColor: 'var(--bg-surface)',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <Terminal size={15} style={{ color: 'var(--color-primary)' }} />
-              <span style={{ fontSize: 'var(--text-xs)', fontWeight: 'var(--font-weight-semibold)', color: 'var(--text-primary)' }}>
-                Task Prompt
-              </span>
-            </div>
+        {/* Task Prompt Box - Available via Task AI Prompts Extension */}
+        {isPromptExtensionActive && (
+          <div
+            className="card"
+            style={{
+              padding: 'var(--space-4) var(--space-5)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 'var(--space-2-5)',
+              backgroundColor: 'var(--bg-surface)',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <Terminal size={15} style={{ color: 'var(--color-primary)' }} />
+                <span style={{ fontSize: 'var(--text-xs)', fontWeight: 'var(--font-weight-semibold)', color: 'var(--text-primary)' }}>
+                  Task Prompt
+                </span>
+                <span className="badge" style={{ fontSize: '10px', backgroundColor: 'var(--color-primary-light)', color: 'var(--color-primary)', border: '1px solid var(--border-subtle)' }}>
+                  Extension Active
+                </span>
+              </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-              {/* AI prompt generate button - Requirement 8 (disabled for now) */}
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                icon={Sparkles}
-                disabled={true}
-                title="Generate prompt using AI (Currently disabled until backend is added)"
-                style={{ opacity: 0.6, cursor: 'not-allowed' }}
-              >
-                Generate with AI
-              </Button>
-
-              {/* Copy prompt button - Requirement 4 */}
-              {taskPrompt && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
                 <Button
                   type="button"
                   variant="secondary"
                   size="sm"
-                  icon={isCopied ? Check : Copy}
-                  onClick={handleCopyPrompt}
-                  title="1-click copy prompt to clipboard"
+                  icon={Sparkles}
+                  disabled={true}
+                  title="Generate prompt using AI (Currently disabled until backend is added)"
+                  style={{ opacity: 0.6, cursor: 'not-allowed' }}
                 >
-                  {isCopied ? 'Copied!' : 'Copy Prompt'}
+                  Generate with AI
                 </Button>
-              )}
+
+                {taskPrompt && (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    icon={isCopied ? Check : Copy}
+                    onClick={handleCopyPrompt}
+                    title="1-click copy prompt to clipboard"
+                  >
+                    {isCopied ? 'Copied!' : 'Copy Prompt'}
+                  </Button>
+                )}
+              </div>
             </div>
+
+            <SpellCheckTextarea
+              rows={4}
+              placeholder="Write the exact LLM prompt, technical specifications, or requirements for this task..."
+              value={taskPrompt}
+              onChange={(e) => setTaskPrompt(e.target.value)}
+              style={{
+                fontFamily: 'var(--font-mono)',
+                fontSize: '12px',
+                lineHeight: 1.5,
+                backgroundColor: 'var(--bg-app)',
+                borderRadius: 'var(--radius-sm)',
+              }}
+            />
+
+            {searchKeyword && taskPrompt && taskPrompt.toLowerCase().includes(searchKeyword.toLowerCase()) && (
+              <div style={{ padding: '6px 10px', backgroundColor: 'var(--bg-app)', borderRadius: 'var(--radius-xs)', border: '1px solid var(--border-subtle)', fontSize: '11px', fontFamily: 'var(--font-mono)' }}>
+                <span style={{ color: 'var(--text-muted)', display: 'block', marginBottom: 2 }}>Prompt Match:</span>
+                {highlightText(taskPrompt, searchKeyword)}
+              </div>
+            )}
           </div>
-
-          <SpellCheckTextarea
-            rows={4}
-            placeholder="Write the exact LLM prompt, technical specifications, or requirements for this task..."
-            value={taskPrompt}
-            onChange={(e) => setTaskPrompt(e.target.value)}
-            style={{
-              fontFamily: 'var(--font-mono)',
-              fontSize: '12px',
-              lineHeight: 1.5,
-              backgroundColor: 'var(--bg-app)',
-              borderRadius: 'var(--radius-sm)',
-            }}
-          />
-
-          {searchKeyword && taskPrompt && taskPrompt.toLowerCase().includes(searchKeyword.toLowerCase()) && (
-            <div style={{ padding: '6px 10px', backgroundColor: 'var(--bg-app)', borderRadius: 'var(--radius-xs)', border: '1px solid var(--border-subtle)', fontSize: '11px', fontFamily: 'var(--font-mono)' }}>
-              <span style={{ color: 'var(--text-muted)', display: 'block', marginBottom: 2 }}>Prompt Match:</span>
-              {highlightText(taskPrompt, searchKeyword)}
-            </div>
-          )}
-        </div>
+        )}
 
         {/* Completion Note (Revealed when task is completed or has note) */}
         {(status === 'done' || Boolean(completionNote)) && (
@@ -1097,31 +1130,17 @@ export const CreateTaskPage = () => {
           </div>
         )}
 
-        {/* Status, Priority & Deadline Row */}
+        {/* Priority & Deadline Row */}
         <div
           className="card"
           style={{
             padding: 'var(--space-4) var(--space-5)',
             display: 'grid',
-            gridTemplateColumns: isEditing ? 'repeat(auto-fit, minmax(200px, 1fr))' : '1fr 1fr',
+            gridTemplateColumns: '1fr 1fr',
             gap: 'var(--space-4)',
             backgroundColor: 'var(--bg-surface)',
           }}
         >
-          {isEditing && (
-            <div>
-              <label style={{ display: 'block', fontSize: 'var(--text-xs)', fontWeight: 'var(--font-weight-semibold)', color: 'var(--text-secondary)', marginBottom: 4 }}>
-                Status
-              </label>
-              <select value={status} onChange={(e) => setStatus(e.target.value)}>
-                <option value="current">Ongoing tasks</option>
-                <option value="later">Queued tasks</option>
-                <option value="done">Done (Completed)</option>
-                <option value="hotfix">Hot Fix</option>
-              </select>
-            </div>
-          )}
-
           <div>
             <label style={{ display: 'block', fontSize: 'var(--text-xs)', fontWeight: 'var(--font-weight-semibold)', color: 'var(--text-secondary)', marginBottom: 4 }}>
               Priority
@@ -1149,84 +1168,6 @@ export const CreateTaskPage = () => {
             </div>
           </div>
         </div>
-
-        {/* Tags */}
-        {isEditing && (
-          <div
-            className="card"
-            style={{
-              padding: 'var(--space-4) var(--space-5)',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 'var(--space-2-5)',
-              backgroundColor: 'var(--bg-surface)',
-            }}
-          >
-            <label style={{ fontSize: 'var(--text-xs)', fontWeight: 'var(--font-weight-semibold)', color: 'var(--text-secondary)' }}>
-              Tags
-            </label>
-            <input
-              type="text"
-              placeholder="Type tag and press Enter or comma..."
-              value={tagInput}
-              onChange={(e) => setTagInput(e.target.value)}
-              onKeyDown={handleAddTag}
-              spellCheck={true}
-            />
-
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
-              {tags.map((t) => (
-                <span
-                  key={t}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 4,
-                    fontSize: 'var(--text-xs)',
-                    padding: '2px 8px',
-                    borderRadius: 'var(--radius-sm)',
-                    backgroundColor: t === 'hotfix' ? 'rgba(244, 63, 94, 0.15)' : 'var(--bg-surface-active)',
-                    color: t === 'hotfix' ? '#f43f5e' : 'var(--text-primary)',
-                    border: t === 'hotfix' ? '1px solid rgba(244, 63, 94, 0.3)' : '1px solid var(--border-muted)',
-                  }}
-                >
-                  #{t}
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveTag(t)}
-                    style={{ border: 'none', background: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: 0 }}
-                  >
-                    ×
-                  </button>
-                </span>
-              ))}
-            </div>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexWrap: 'wrap', marginTop: 4 }}>
-              <span style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>Quick add:</span>
-              {QUICK_TAGS.map((qt) => (
-                <button
-                  key={qt}
-                  type="button"
-                  onClick={() => {
-                    if (!tags.includes(qt)) setTags([...tags, qt]);
-                  }}
-                  style={{
-                    fontSize: '10.5px',
-                    padding: '1px 6px',
-                    borderRadius: 'var(--radius-xs)',
-                    border: '1px dashed var(--border-default)',
-                    backgroundColor: 'transparent',
-                    color: 'var(--text-secondary)',
-                    cursor: 'pointer',
-                  }}
-                >
-                  +{qt}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
 
         {/* Bottom Actions */}
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--space-3)', paddingBottom: 'var(--space-6)', flexWrap: 'wrap' }}>

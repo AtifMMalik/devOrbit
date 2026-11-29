@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Copy, Check } from 'lucide-react';
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { useToast } from '../../context/ToastContext';
+import { highlightCode, getLanguageDisplayName } from '../../utils/syntaxHighlighter';
 
 /**
  * Escapes HTML entities to prevent XSS attacks while rendering raw user markdown.
@@ -53,27 +54,14 @@ export const MarkdownRenderer = ({
   onToggleCheckbox,
 }) => {
   const [copiedCodeIndex, setCopiedCodeIndex] = useState(null);
+  const navigate = useNavigate();
 
-  let navigate = null;
-  try {
-    navigate = useNavigate();
-  } catch (err) {
-    // router context not available
-  }
-
-  let workspace = {};
-  try {
-    workspace = useWorkspace ? useWorkspace() : {};
-  } catch (err) {}
-
+  const workspace = useWorkspace();
   const projects = workspace?.projects || [];
   const tasks = workspace?.tasks || [];
   const setActiveProjectId = workspace?.setActiveProjectId;
 
-  let toast = {};
-  try {
-    toast = useToast ? useToast() : {};
-  } catch (err) {}
+  const toast = useToast();
 
   const handleOpenMention = (type, targetName) => {
     if (!targetName) return;
@@ -130,11 +118,11 @@ export const MarkdownRenderer = ({
 
   // Pre-process: extract fenced code blocks to prevent inner markdown processing
   const codeBlocks = [];
-  let processed = content.replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g, (match, lang, code) => {
-    const placeholder = `__CODE_BLOCK_${codeBlocks.length}__`;
+  let processed = content.replace(/```([a-zA-Z0-9_+-]*)\r?\n?([\s\S]*?)```/g, (match, lang, code) => {
+    const placeholder = `DEVORBITCODEBLOCKTOKEN${codeBlocks.length}X`;
     codeBlocks.push({
-      lang: lang || 'text',
-      code: code.trimEnd(),
+      lang: lang ? lang.trim() : 'text',
+      code: code ? code.trimEnd() : '',
     });
     return placeholder;
   });
@@ -201,25 +189,48 @@ export const MarkdownRenderer = ({
   // Links [text](url) - negative lookbehind ensures not part of an image
   html = html.replace(/(?<!\!)\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer" class="md-link">$1</a>');
 
+  // Auto-detect plain URLs (http://, https://, www.) outside HTML tags and make them clickable
+  html = html.replace(
+    /(?![^<]*>)\b((?:https?:\/\/|www\.)[^\s<>'"]+)/gi,
+    (match) => {
+      let url = match;
+      let trailing = '';
+      const punctMatch = url.match(/[.,;:!?)\]]+$/);
+      if (punctMatch) {
+        trailing = punctMatch[0];
+        url = url.slice(0, -trailing.length);
+      }
+      const href = url.toLowerCase().startsWith('www.') ? `https://${url}` : url;
+      return `<a href="${href}" target="_blank" rel="noopener noreferrer" class="md-link md-autolink">${url}</a>${trailing}`;
+    }
+  );
+
   // Line breaks and paragraphs
   html = html.replace(/\n\n/g, '<br/><br/>');
   html = html.replace(/(?<!>)\n(?!<)/g, '<br/>');
 
-  // Restore code blocks with clean UI
+  // Restore code blocks with VS Code syntax color coding and line numbers
   codeBlocks.forEach((block, index) => {
-    const placeholder = `__CODE_BLOCK_${index}__`;
-    const escapedCode = escapeHtml(block.code);
+    const placeholder = `DEVORBITCODEBLOCKTOKEN${index}X`;
+    const highlightedCode = highlightCode(block.code, block.lang, { showLineNumbers: true });
+    const langDisplay = getLanguageDisplayName(block.lang);
+    const lineCount = (block.code.match(/\n/g) || []).length + 1;
     const codeId = `code-block-${index}`;
     const codeHtml = `
       <div class="md-code-block-container" data-code-index="${index}">
         <div class="md-code-header">
-          <span class="md-code-lang">${escapeHtml(block.lang)}</span>
-          <button type="button" class="md-code-copy-btn" data-index="${index}">Copy</button>
+          <div class="md-code-header-left">
+            <span class="md-code-lang">${escapeHtml(langDisplay)}</span>
+            <span class="md-code-lines">${lineCount} line${lineCount === 1 ? '' : 's'}</span>
+          </div>
+          <button type="button" class="md-code-copy-btn" data-index="${index}" title="Copy code snippet">
+            <span class="copy-label">Copy</span>
+          </button>
         </div>
-        <pre><code id="${codeId}" class="language-${escapeHtml(block.lang)}">${escapedCode}</code></pre>
+        <pre><code id="${codeId}" class="language-${escapeHtml(block.lang)}">${highlightedCode}</code></pre>
       </div>
     `;
-    html = html.replace(placeholder, codeHtml);
+    html = html.split(placeholder).join(codeHtml);
   });
 
   // Apply search query highlight if present
@@ -228,6 +239,12 @@ export const MarkdownRenderer = ({
   }
 
   const handleContainerClick = (e) => {
+    const link = e.target.closest('a');
+    if (link) {
+      e.stopPropagation();
+      return;
+    }
+
     const copyBtn = e.target.closest('.md-code-copy-btn');
     if (copyBtn) {
       const index = parseInt(copyBtn.getAttribute('data-index'), 10);

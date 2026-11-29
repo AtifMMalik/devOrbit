@@ -13,7 +13,7 @@ devOrbit is a developer-first project and task workspace engineered for software
 - **Rich Markdown Engine**: Markdown rendering with syntax-highlighted code blocks, 1-click code copying, and search keyword highlighting.
 - **30-Day Recycle Bin & Undo**: Soft deletion of tasks and projects with 30-day retention and instant `Cmd+Z` undo stack recovery.
 - **Global Header Search**: Inline suggestion popover without blocking modals, with persistent keyword highlighting across screens.
-- **Local-First Resilience**: Zero backend dependencies; all data is normalized, validated, and persisted in browser storage with single-file JSON backup/restore.
+- **State & Data Integrity**: Comprehensive data normalization, validation, and single-file JSON backup/restore.
 
 ---
 
@@ -23,6 +23,7 @@ devOrbit is a developer-first project and task workspace engineered for software
 devOrbit/
 ├── docs/                           # Developer documentation
 │   ├── ARCHITECTURE.md             # This document
+│   ├── EXTENSION_ARCHITECTURE.md   # Modular extension architecture & plugin spec
 │   ├── DATA_MODEL.md               # Data structures & storage schemas
 │   ├── STATE_MANAGEMENT.md         # React context & undo stack architecture
 │   ├── FEATURES_GUIDE.md           # Deep dive into features

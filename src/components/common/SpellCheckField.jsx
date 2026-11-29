@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { Sparkles, Check, Plus, X } from 'lucide-react';
 import { useExtensions } from '../../extensions/ExtensionContext';
+import { useWorkspace } from '../../context/WorkspaceContext';
 import {
   analyzeTextSpelling,
   addToUserDictionary,
@@ -150,12 +151,41 @@ export const SpellCheckTooltip = ({
 };
 
 /**
- * Splits text into segments (plain text and misspelled words with red squiggly underlines)
+ * Renders text with search keyword highlight marks for the underlay.
  */
-function buildUnderlaySegments(text, errors, markIdPrefix) {
+function renderTextWithHighlight(textStr, highlightStr, keyPrefix) {
+  if (!textStr) return null;
+  if (!highlightStr || !highlightStr.trim()) {
+    return <span key={keyPrefix}>{textStr}</span>;
+  }
+  const escaped = highlightStr.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const parts = textStr.split(new RegExp(`(${escaped})`, 'gi'));
+  if (parts.length <= 1) {
+    return <span key={keyPrefix}>{textStr}</span>;
+  }
+  return parts.map((part, i) => {
+    if (part.toLowerCase() === highlightStr.trim().toLowerCase()) {
+      return (
+        <mark key={`${keyPrefix}-${i}`} className="search-highlight">
+          {part}
+        </mark>
+      );
+    }
+    return <span key={`${keyPrefix}-${i}`}>{part}</span>;
+  });
+}
+
+/**
+ * Splits text into segments (plain text, search highlights, and misspelled words with red squiggly underlines)
+ */
+function buildUnderlaySegments(text, errors, markIdPrefix, highlight = '') {
   if (!text) return null;
   if (!errors || errors.length === 0) {
-    return <span>{text}</span>;
+    const rendered = renderTextWithHighlight(text, highlight, 'plain-all');
+    if (text.endsWith('\n')) {
+      return [rendered, <span key="tail-br">{'\n'}</span>];
+    }
+    return rendered;
   }
 
   const elements = [];
@@ -164,17 +194,24 @@ function buildUnderlaySegments(text, errors, markIdPrefix) {
   errors.forEach((err, idx) => {
     if (err.start > lastIndex) {
       elements.push(
-        <span key={`plain-${lastIndex}`}>
-          {text.slice(lastIndex, err.start)}
-        </span>
+        renderTextWithHighlight(
+          text.slice(lastIndex, err.start),
+          highlight,
+          `plain-${lastIndex}`
+        )
       );
     }
+
+    const isMatch =
+      highlight &&
+      highlight.trim() &&
+      err.word.toLowerCase().includes(highlight.trim().toLowerCase());
 
     elements.push(
       <mark
         key={`err-${err.start}-${idx}`}
         id={`${markIdPrefix}-${err.start}`}
-        className="spellcheck-error-wavy"
+        className={`spellcheck-error-wavy ${isMatch ? 'search-highlight' : ''}`}
       >
         {err.word}
       </mark>
@@ -185,9 +222,11 @@ function buildUnderlaySegments(text, errors, markIdPrefix) {
 
   if (lastIndex < text.length) {
     elements.push(
-      <span key={`plain-tail`}>
-        {text.slice(lastIndex)}
-      </span>
+      renderTextWithHighlight(
+        text.slice(lastIndex),
+        highlight,
+        'plain-tail'
+      )
     );
   }
 
@@ -216,29 +255,15 @@ export const SpellCheckTextarea = ({
   onDragOver,
   inputRef,
   onKeyDown,
+  highlight,
   ...rest
 }) => {
   const { isExtensionActive } = useExtensions();
   const isEnabled = isExtensionActive ? isExtensionActive('spellcheck') : true;
 
-  if (!isEnabled) {
-    return (
-      <textarea
-        value={value}
-        onChange={onChange}
-        placeholder={placeholder}
-        rows={rows}
-        style={style}
-        className={className}
-        onPaste={onPaste}
-        onDrop={onDrop}
-        onDragOver={onDragOver}
-        ref={inputRef}
-        onKeyDown={onKeyDown}
-        {...rest}
-      />
-    );
-  }
+  const workspace = useWorkspace();
+  const workspaceKeyword = workspace?.searchKeyword || '';
+  const activeHighlight = highlight !== undefined ? highlight : workspaceKeyword;
 
   const [activeError, setActiveError] = useState(null);
   const [popoverPos, setPopoverPos] = useState({ top: 0, left: 0 });
@@ -358,8 +383,27 @@ export const SpellCheckTextarea = ({
   }, [activeError]);
 
   const underlayContent = useMemo(() => {
-    return buildUnderlaySegments(value, errors, instanceId);
-  }, [value, errors, instanceId]);
+    return buildUnderlaySegments(value, errors, instanceId, activeHighlight);
+  }, [value, errors, instanceId, activeHighlight]);
+
+  if (!isEnabled) {
+    return (
+      <textarea
+        value={value}
+        onChange={onChange}
+        placeholder={placeholder}
+        rows={rows}
+        style={style}
+        className={className}
+        onPaste={onPaste}
+        onDrop={onDrop}
+        onDragOver={onDragOver}
+        ref={inputRef}
+        onKeyDown={onKeyDown}
+        {...rest}
+      />
+    );
+  }
 
   return (
     <div
@@ -474,26 +518,35 @@ export const SpellCheckInput = ({
   className = '',
   required = false,
   autoFocus = false,
+  inputRef: externalInputRef,
+  highlight,
   ...rest
 }) => {
   const { isExtensionActive } = useExtensions();
   const isEnabled = isExtensionActive ? isExtensionActive('spellcheck') : true;
 
-  if (!isEnabled) {
-    return (
-      <input
-        type={type}
-        value={value}
-        onChange={onChange}
-        placeholder={placeholder}
-        style={style}
-        className={className}
-        required={required}
-        autoFocus={autoFocus}
-        {...rest}
-      />
-    );
-  }
+  const internalInputRef = useRef(null);
+  const handleSetRef = (el) => {
+    internalInputRef.current = el;
+    if (typeof externalInputRef === 'function') {
+      externalInputRef(el);
+    } else if (externalInputRef && typeof externalInputRef === 'object') {
+      externalInputRef.current = el;
+    }
+  };
+
+  useEffect(() => {
+    if (autoFocus && internalInputRef.current) {
+      const timer = setTimeout(() => {
+        internalInputRef.current?.focus?.();
+      }, 50);
+      return () => clearTimeout(timer);
+    }
+  }, [autoFocus]);
+
+  const workspace = useWorkspace();
+  const workspaceKeyword = workspace?.searchKeyword || '';
+  const activeHighlight = highlight !== undefined ? highlight : workspaceKeyword;
 
   const [activeError, setActiveError] = useState(null);
   const [popoverPos, setPopoverPos] = useState({ top: 0, left: 0 });
@@ -501,7 +554,6 @@ export const SpellCheckInput = ({
   const [isFocused, setIsFocused] = useState(false);
 
   const containerRef = useRef(null);
-  const inputRef = useRef(null);
   const underlayRef = useRef(null);
   const instanceId = useMemo(() => 'spell-in-' + Math.random().toString(36).substring(2, 8), []);
 
@@ -510,8 +562,8 @@ export const SpellCheckInput = ({
   }, [value, refreshKey]);
 
   const handleScroll = () => {
-    if (inputRef.current && underlayRef.current) {
-      underlayRef.current.scrollLeft = inputRef.current.scrollLeft;
+    if (internalInputRef.current && underlayRef.current) {
+      underlayRef.current.scrollLeft = internalInputRef.current.scrollLeft;
     }
   };
 
@@ -541,8 +593,8 @@ export const SpellCheckInput = ({
   };
 
   const handlePointerOrCaret = () => {
-    if (!inputRef.current) return;
-    const caret = inputRef.current.selectionStart;
+    if (!internalInputRef.current) return;
+    const caret = internalInputRef.current.selectionStart;
     const err = checkCaretForError(caret);
     if (err) {
       showSuggestionsForError(err);
@@ -552,8 +604,8 @@ export const SpellCheckInput = ({
   };
 
   const handleContextMenu = (e) => {
-    if (!inputRef.current) return;
-    const caret = inputRef.current.selectionStart;
+    if (!internalInputRef.current) return;
+    const caret = internalInputRef.current.selectionStart;
     const err = checkCaretForError(caret);
     if (err) {
       e.preventDefault();
@@ -570,10 +622,10 @@ export const SpellCheckInput = ({
     setActiveError(null);
 
     setTimeout(() => {
-      if (inputRef.current) {
-        inputRef.current.focus();
+      if (internalInputRef.current) {
+        internalInputRef.current.focus();
         const nextCaret = err.start + replacement.length;
-        inputRef.current.setSelectionRange(nextCaret, nextCaret);
+        internalInputRef.current.setSelectionRange(nextCaret, nextCaret);
       }
     }, 50);
   };
@@ -609,8 +661,25 @@ export const SpellCheckInput = ({
   }, [activeError]);
 
   const underlayContent = useMemo(() => {
-    return buildUnderlaySegments(value, errors, instanceId);
-  }, [value, errors, instanceId]);
+    return buildUnderlaySegments(value, errors, instanceId, activeHighlight);
+  }, [value, errors, instanceId, activeHighlight]);
+
+  if (!isEnabled) {
+    return (
+      <input
+        ref={handleSetRef}
+        type={type}
+        value={value}
+        onChange={onChange}
+        placeholder={placeholder}
+        style={style}
+        className={className}
+        required={required}
+        autoFocus={autoFocus}
+        {...rest}
+      />
+    );
+  }
 
   return (
     <div
@@ -644,7 +713,7 @@ export const SpellCheckInput = ({
       </div>
 
       <input
-        ref={inputRef}
+        ref={handleSetRef}
         type={type}
         value={value}
         onChange={onChange}

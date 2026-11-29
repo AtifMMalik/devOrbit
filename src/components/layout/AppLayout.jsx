@@ -5,14 +5,18 @@ import { Sidebar } from './Sidebar';
 import { ActivityBar } from './ActivityBar';
 import { Header } from './Header';
 import { ToastContainer } from '../common/ToastContainer';
+import { UniversalAddButton } from '../common/UniversalAddButton';
+import { CreateFeedPostModal } from '../common/CreateFeedPostModal';
+import { SelectProjectForTaskModal } from '../common/SelectProjectForTaskModal';
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { useToast } from '../../context/ToastContext';
 import { useKeyboardShortcuts } from '../../hooks/useKeyboardShortcuts';
+import { ExtensionHost } from '../../extensions/ExtensionHost';
 
 export const AppLayout = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { activeProjectId, undo, redo } = useWorkspace();
+  const { projects, activeProjectId, undo, redo } = useWorkspace();
   const { toastSuccess, toastInfo } = useToast();
 
   const [sidebarWidth, setSidebarWidth] = useState(() => {
@@ -27,6 +31,8 @@ export const AppLayout = () => {
   const [activePanel, setActivePanel] = useState(() => {
     return localStorage.getItem('devorbit_active_panel') || 'projects';
   });
+  const [isFeedPostModalOpen, setIsFeedPostModalOpen] = useState(false);
+  const [isSelectProjectModalOpen, setIsSelectProjectModalOpen] = useState(false);
 
   const handleSelectPanel = (panel) => {
     setActivePanel(panel);
@@ -86,10 +92,22 @@ export const AppLayout = () => {
   };
 
   const handleOpenNewTask = () => {
-    if (activeProjectId) {
+    // If user is currently within a specific project route (e.g. /project/xyz/...)
+    const isWithinProjectRoute = location.pathname.startsWith('/project/') && !location.pathname.startsWith('/project/new');
+    if (isWithinProjectRoute && activeProjectId) {
       navigate(`/project/${activeProjectId}/tasks/new`);
+      return;
+    }
+
+    // User is on home screen, dashboard, or top-level route
+    if (!projects || projects.length === 0) {
+      toastInfo('Please create a project first before creating tasks');
+      navigate('/project/new');
+    } else if (projects.length === 1) {
+      navigate(`/project/${projects[0].id}/tasks/new`);
     } else {
-      navigate('/tasks/new');
+      // Ask user which project to add task to!
+      setIsSelectProjectModalOpen(true);
     }
   };
 
@@ -126,25 +144,48 @@ export const AppLayout = () => {
     onNewProject: () => handleOpenNewProject(null),
     onToggleSidebar: () => handleToggleCollapse(),
     onUndo: () => {
-      const res = undo();
+      // Isolate task undo/redo strictly to the kanban-list (tasks & issues) screen
+      const isTaskBoardRoute =
+        /^\/project\/[^/]+\/tasks\/?$/.test(location.pathname) ||
+        location.pathname === '/tasks';
+
+      if (!isTaskBoardRoute) {
+        return false;
+      }
+
+      const res = undo(activeProjectId);
       if (res.success) {
         toastSuccess(res.message);
       } else {
         toastInfo(res.message);
       }
+      return true;
     },
     onRedo: () => {
-      const res = redo();
+      // Isolate task undo/redo strictly to the kanban-list (tasks & issues) screen
+      const isTaskBoardRoute =
+        /^\/project\/[^/]+\/tasks\/?$/.test(location.pathname) ||
+        location.pathname === '/tasks';
+
+      if (!isTaskBoardRoute) {
+        return false;
+      }
+
+      const res = redo(activeProjectId);
       if (res.success) {
         toastSuccess(res.message);
       } else {
         toastInfo(res.message);
       }
+      return true;
     },
   });
 
   return (
     <div style={{ display: 'flex', minHeight: '100vh', width: '100%', position: 'relative' }}>
+      {/* Dynamic Extension Host Engine: Injects extension slots, styles, and logic */}
+      <ExtensionHost />
+
       {/* Activity Bar (VS Code-style thin sidebar - always visible) */}
       <ActivityBar
         activePanel={activePanel}
@@ -196,25 +237,33 @@ export const AppLayout = () => {
               onOpenEditProject: handleOpenEditProject,
               onOpenNewTask: handleOpenNewTask,
               onOpenEditTask: handleOpenEditTask,
+              onOpenNewFeedPost: () => setIsFeedPostModalOpen(true),
               onOpenRecycleBin: () => navigate('/recycle-bin'),
             }}
           />
         </main>
       </div>
 
-      {/* Floating Action Button (FAB) for New Task (Hidden on task screens) */}
-      {!isTaskScreen && (
-        <button
-          type="button"
-          className="floating-action-btn"
-          onClick={handleOpenNewTask}
-          title="Create New Task (⌘N / ⌥N)"
-        >
-          <Plus size={16} />
-          <span>New Task</span>
-          <kbd style={{ fontSize: '10px', opacity: 0.85, marginLeft: 4, fontFamily: 'var(--font-mono)' }}>⌘N</kbd>
-        </button>
-      )}
+      {/* Universal Circular Animated Add Button: 45deg rotation to '×' with New Task, Project, Feed Post, Idea options */}
+      <UniversalAddButton
+        onNewTask={handleOpenNewTask}
+        onNewProject={() => handleOpenNewProject(null)}
+        onNewFeedPost={() => setIsFeedPostModalOpen(true)}
+        onNewIdea={() => navigate('/ideas/new')}
+      />
+
+      {/* Modal to choose project when creating a task from home screen */}
+      <SelectProjectForTaskModal
+        isOpen={isSelectProjectModalOpen}
+        onClose={() => setIsSelectProjectModalOpen(false)}
+      />
+
+      {/* Quick Feed Post Creation Modal */}
+      <CreateFeedPostModal
+        isOpen={isFeedPostModalOpen}
+        onClose={() => setIsFeedPostModalOpen(false)}
+        targetProjectId={activeProjectId}
+      />
 
       {/* Toast Notification Container */}
       <ToastContainer />

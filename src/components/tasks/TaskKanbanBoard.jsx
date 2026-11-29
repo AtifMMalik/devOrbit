@@ -76,8 +76,9 @@ export const TaskKanbanBoard = ({
 
   const getTasksForColumn = (colKey) => {
     return tasks.filter((t) => {
+      const isDone = Boolean(t.isCompleted || t.is_completed || t.status === 'done');
       const normStatus = (t.status || 'current').toLowerCase();
-      if (normStatus === 'done') return colKey === 'done';
+      if (isDone || normStatus === 'done') return colKey === 'done';
       if (colKey === 'done') return false;
 
       if (colKey === 'hotfix') {
@@ -112,6 +113,42 @@ export const TaskKanbanBoard = ({
     }
     setFocusedTaskId(taskId);
   };
+
+  const handleUnselectTask = (taskId) => {
+    setSelectedTaskIds((prev) => {
+      if (!prev.has(taskId)) return prev;
+      const next = new Set(prev);
+      next.delete(taskId);
+      return next;
+    });
+    setFocusedTaskId((prev) => (prev === taskId ? null : prev));
+  };
+
+  // Automatically unselect tasks when clicking outside or when out of focus
+  useEffect(() => {
+    const handleOutsideClick = (e) => {
+      if (
+        e.target.closest('.task-details') ||
+        e.target.closest('.task-context-menu') ||
+        e.target.closest('.modal-content') ||
+        e.target.closest('button') ||
+        e.target.closest('input') ||
+        e.target.closest('select') ||
+        e.target.closest('textarea')
+      ) {
+        return;
+      }
+      if (selectedTaskIds.size > 0 || focusedTaskId) {
+        setSelectedTaskIds(new Set());
+        setFocusedTaskId(null);
+      }
+    };
+
+    window.addEventListener('mousedown', handleOutsideClick);
+    return () => {
+      window.removeEventListener('mousedown', handleOutsideClick);
+    };
+  }, [selectedTaskIds, focusedTaskId]);
 
   // Get active targets for cut/copy/actions (either multi-selected or single-clicked/focused card)
   const getActiveTaskIds = () => {
@@ -412,54 +449,6 @@ export const TaskKanbanBoard = ({
       }}
     >
       {/* Selection & Clipboard Floating Pill (If any items are selected or cut) */}
-      {(selectedTaskIds.size > 0 || clipboard) && (
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: '6px 14px',
-            backgroundColor: 'var(--bg-surface-active)',
-            border: '1px solid var(--border-default)',
-            borderRadius: 'var(--radius-sm)',
-            fontSize: '11.5px',
-            color: 'var(--text-primary)',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-            {selectedTaskIds.size > 0 && (
-              <span>
-                <strong>{selectedTaskIds.size}</strong> task(s) selected (
-                <kbd style={{ fontSize: '10px' }}>⌘C</kbd> Copy, <kbd style={{ fontSize: '10px' }}>⌘X</kbd> Cut, <kbd style={{ fontSize: '10px' }}>Del</kbd> Delete)
-              </span>
-            )}
-            {clipboard && (
-              <span style={{ color: 'var(--color-primary)' }}>
-                Clipboard: {clipboard.tasks?.length} task(s) ({clipboard.action}) — <kbd style={{ fontSize: '10px' }}>⌘V</kbd> Paste into current column
-              </span>
-            )}
-          </div>
-
-          <button
-            type="button"
-            onClick={() => {
-              setSelectedTaskIds(new Set());
-              clearClipboard();
-            }}
-            style={{
-              background: 'transparent',
-              border: 'none',
-              color: 'var(--text-muted)',
-              cursor: 'pointer',
-              fontSize: '11px',
-              textDecoration: 'underline',
-            }}
-          >
-            Clear Selection
-          </button>
-        </div>
-      )}
-
       {/* Top Row: Ongoing tasks & Queued tasks Columns (Taking full horizontal space) */}
       <div
         className="task-kanban-board-container"
@@ -484,6 +473,7 @@ export const TaskKanbanBoard = ({
                 tasks={colTasks}
                 selectedTaskIds={selectedTaskIds}
                 onSelectToggle={handleSelectToggle}
+                onUnselectTask={handleUnselectTask}
                 onContextMenu={handleContextMenu}
                 onAddTask={onAddTask}
                 onEditTask={onEditTask}
@@ -600,6 +590,7 @@ export const TaskKanbanBoard = ({
                     task={task}
                     isSelected={selectedTaskIds.has(task.id)}
                     onSelectToggle={handleSelectToggle}
+                    onUnselect={handleUnselectTask}
                     onContextMenu={handleContextMenu}
                     onEdit={onEditTask}
                     onDelete={onDeleteTask}

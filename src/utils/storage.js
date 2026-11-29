@@ -8,8 +8,10 @@ export const DEFAULT_WORKSPACE_DATA = {
   tasks: [],
   notes: [],
   ideas: [],
+  feedItems: [],
   deletedTasks: [],
   deletedProjects: [],
+  extensionsData: {},
 };
 
 // Legacy sample IDs and dummy names to purge completely
@@ -355,12 +357,21 @@ export const sanitizeWorkspaceData = (rawData) => {
           .filter(Boolean)
       : ['feature'];
 
+    const normStatus = normalizeStatus(t.status);
+    const isCompleted = Boolean(t.isCompleted || t.is_completed || normStatus === 'done');
+    const finalStatus = isCompleted ? 'done' : normStatus;
+    const previousStatus = t.previousStatus ? String(t.previousStatus).trim() : (isCompleted ? 'current' : null);
+
     cleanTasks.push({
       id: tId || generateId('task'),
       projectId: targetProjectId,
       title: tTitle || 'Untitled Task',
       description: t.description ? String(t.description).trim() : '',
-      status: normalizeStatus(t.status),
+      sketch: t.sketch ? String(t.sketch) : '',
+      status: finalStatus,
+      isCompleted,
+      is_completed: isCompleted,
+      previousStatus,
       priority: normalizePriority(t.priority),
       tags: cleanTags.length > 0 ? cleanTags : ['feature'],
       dueDate: t.dueDate ? String(t.dueDate).trim() : (t.deadline ? String(t.deadline).trim() : ''),
@@ -436,12 +447,21 @@ export const sanitizeWorkspaceData = (rawData) => {
         }))
       : [];
 
+    const dtNormStatus = normalizeStatus(dt.status);
+    const dtIsCompleted = Boolean(dt.isCompleted || dt.is_completed || dtNormStatus === 'done');
+    const dtFinalStatus = dtIsCompleted ? 'done' : dtNormStatus;
+    const dtPreviousStatus = dt.previousStatus ? String(dt.previousStatus).trim() : (dtIsCompleted ? 'current' : null);
+
     cleanDeletedTasks.push({
       id: dt.id ? String(dt.id).trim() : generateId('task'),
       projectId: targetProjectId,
       title: dt.title ? String(dt.title).trim() : 'Deleted Task',
       description: dt.description ? String(dt.description).trim() : '',
-      status: normalizeStatus(dt.status),
+      sketch: dt.sketch ? String(dt.sketch) : '',
+      status: dtFinalStatus,
+      isCompleted: dtIsCompleted,
+      is_completed: dtIsCompleted,
+      previousStatus: dtPreviousStatus,
       priority: normalizePriority(dt.priority),
       tags: Array.isArray(dt.tags) ? dt.tags : ['feature'],
       dueDate: dt.dueDate ? String(dt.dueDate).trim() : (dt.deadline ? String(dt.deadline).trim() : ''),
@@ -526,14 +546,43 @@ export const sanitizeWorkspaceData = (rawData) => {
     });
   }
 
+  // 7. Sanitize project feed / bookmark resources
+  const rawFeedItems = Array.isArray(rawData.feedItems) ? rawData.feedItems : [];
+  const cleanFeedItems = [];
+  for (const item of rawFeedItems) {
+    if (!item || typeof item !== 'object') continue;
+    cleanFeedItems.push({
+      id: item.id ? String(item.id).trim() : generateId('feed'),
+      projectId: item.projectId ? String(item.projectId).trim() : '',
+      title: item.title ? String(item.title).trim() : 'Shared Resource',
+      url: item.url ? String(item.url).trim() : '',
+      type: item.type || 'link',
+      description: item.description ? String(item.description) : '',
+      author: item.author || { name: 'Collaborator', handle: 'collaborator' },
+      createdAt: item.createdAt || new Date().toISOString(),
+      likes: typeof item.likes === 'number' ? item.likes : 0,
+      isLiked: Boolean(item.isLiked),
+      comments: Array.isArray(item.comments) ? item.comments : [],
+    });
+  }
+
+  // 8. Sanitize extensions data dictionary (Scoped extension JSON state)
+  const rawExtensionsData = rawData.extensionsData;
+  const cleanExtensionsData =
+    rawExtensionsData && typeof rawExtensionsData === 'object' && !Array.isArray(rawExtensionsData)
+      ? { ...rawExtensionsData }
+      : {};
+
   return {
     version: rawData.version || '1.0.0',
     projects: cleanProjects,
     tasks: cleanTasks,
     notes: cleanNotes,
     ideas: cleanIdeas,
+    feedItems: cleanFeedItems,
     deletedTasks: cleanDeletedTasks,
     deletedProjects: cleanDeletedProjects,
+    extensionsData: cleanExtensionsData,
   };
 };
 

@@ -24,11 +24,23 @@ export function highlightText(text, keyword) {
 }
 
 /**
+ * Retrieves valid on-page search match elements, excluding header search bars,
+ * search toolbars, and any UI elements designated with [data-search-exclude].
+ */
+export function getPageSearchMatches() {
+  if (typeof document === 'undefined') return [];
+  const allMarks = Array.from(document.querySelectorAll('mark.search-highlight'));
+  return allMarks.filter((el) => {
+    return !el.closest('[data-search-exclude], .header-search-bar, .page-search-toolbar, header, nav');
+  });
+}
+
+/**
  * Cycles to the next or previous highlighted match on the current page,
  * marks it with .active-match, and smoothly scrolls it into center view.
  */
 export function cycleOnPageMatch(direction = 'next', currentIndex = -1) {
-  const matches = Array.from(document.querySelectorAll('mark.search-highlight'));
+  const matches = getPageSearchMatches();
   if (matches.length === 0) return { currentIndex: -1, total: 0 };
 
   let nextIndex = currentIndex;

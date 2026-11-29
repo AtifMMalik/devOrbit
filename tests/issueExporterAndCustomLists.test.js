@@ -42,11 +42,9 @@ describe('Issue Exporter (Markdown & JSON) - Requirements 2 & 11', () => {
 
     assert.ok(md.includes('## Database connection pool timeout'));
     assert.ok(md.includes('Under heavy load, connection pool gets saturated'));
-    assert.ok(md.includes('Optimize pool sizing and add retry with exponential backoff.'));
-    assert.ok(md.includes('- Set maxConnections to 50'));
-    assert.ok(md.includes('- Add keep-alive ping'));
     assert.ok(md.includes('Priority: high'));
-    assert.ok(md.includes('Tags: [database, performance]'));
+    assert.strictEqual(md.includes('Optimize pool sizing'), false, 'Prompt should not be in default fields');
+    assert.strictEqual(md.includes('Tags:'), false, 'Tags should not be in default fields');
   });
 
   it('respects custom field ordering for Markdown export (Requirement 2)', () => {

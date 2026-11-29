@@ -4,7 +4,7 @@ import { Search, X, CheckSquare, FileText, Flame, ExternalLink, CornerDownLeft, 
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { StatusBadge, PriorityBadge } from '../common/Badge';
 import { ProjectAvatar } from '../common/ProjectAvatar';
-import { highlightText, cycleOnPageMatch } from '../../utils/searchHighlight';
+import { highlightText, cycleOnPageMatch, getPageSearchMatches } from '../../utils/searchHighlight';
 
 export const HeaderSearchBar = ({ isMobile = false }) => {
   const navigate = useNavigate();
@@ -41,7 +41,7 @@ export const HeaderSearchBar = ({ isMobile = false }) => {
       return;
     }
     const timer = setTimeout(() => {
-      const matches = document.querySelectorAll('mark.search-highlight');
+      const matches = getPageSearchMatches();
       setOnPageMatchCount(matches.length);
       if (matches.length > 0 && currentMatchIndex === -1) {
         setCurrentMatchIndex(0);
@@ -204,6 +204,8 @@ export const HeaderSearchBar = ({ isMobile = false }) => {
   return (
     <div
       ref={containerRef}
+      className="header-search-bar"
+      data-search-exclude="true"
       style={{
         position: 'relative',
         display: 'flex',

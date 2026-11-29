@@ -30,6 +30,9 @@ export default defineConfig({
           ) {
             return 'vendor-utils';
           }
+          if (id.includes('node_modules/three') || id.includes('node_modules/@react-three')) {
+            return 'vendor-three';
+          }
           if (id.includes('src/extensions/themes/')) {
             return 'theme-registry';
           }

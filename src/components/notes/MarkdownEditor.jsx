@@ -61,7 +61,7 @@ export const MarkdownEditor = ({
     setContent(updated);
   };
 
-  const workspace = useWorkspace ? useWorkspace() : {};
+  const workspace = useWorkspace();
   const projects = workspace?.projects || [];
   const tasks = workspace?.tasks || [];
   const textareaRef = useRef(null);

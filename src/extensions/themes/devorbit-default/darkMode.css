@@ -153,6 +153,25 @@
 
   --spellcheck-wavy-color: #f43f5e;
 
+  /* VS Code Syntax Highlighting Tokens (Dark Mode) */
+  --vscode-code-bg: #1e1e1e;
+  --vscode-code-header-bg: #252526;
+  --vscode-code-border: #333333;
+  --vscode-gutter-text: #858585;
+  --vscode-gutter-bg: rgba(0, 0, 0, 0.2);
+  --syntax-keyword: #c586c0;
+  --syntax-storage: #569cd6;
+  --syntax-string: #ce9178;
+  --syntax-number: #b5cea8;
+  --syntax-comment: #6a9955;
+  --syntax-function: #dcdcaa;
+  --syntax-type: #4ec9b0;
+  --syntax-variable: #9cdcfe;
+  --syntax-constant: #4fc1ff;
+  --syntax-operator: #d4d4d4;
+  --syntax-tag: #569cd6;
+  --syntax-attr: #9cdcfe;
+
   /* Glassmorphism & Scrollbars */
   --glass-bg: rgba(18, 24, 41, 0.85);
   --glass-border: rgba(255, 255, 255, 0.08);

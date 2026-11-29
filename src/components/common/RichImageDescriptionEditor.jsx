@@ -58,7 +58,7 @@ export const RichImageDescriptionEditor = ({
   disabled = false,
 }) => {
   const { toastSuccess, toastError, toastInfo } = useToast();
-  const workspace = useWorkspace ? useWorkspace() : {};
+  const workspace = useWorkspace();
   const projects = workspace?.projects || [];
   const tasks = workspace?.tasks || [];
   const [blocks, setBlocks] = useState(() => parseMarkdownToBlocks(value));

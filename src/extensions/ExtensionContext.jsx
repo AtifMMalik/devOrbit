@@ -1,11 +1,15 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import initialExtensionsManifest from './extensions.json';
 import initialActivityLogs from './logs/activity.log.json';
-import { THEME_DEFINITIONS } from './themes/themeRegistry';
+import { THEME_DEFINITIONS } from './themes/themeRegistry.js';
+import { validatePermissions, getExtensionScopedData, setExtensionScopedData } from './core/permissions.js';
+import { injectExtensionCSS, removeExtensionCSS } from './core/styleInjector.js';
+import { slotRegistry } from './core/slotRegistry.js';
 
 const EXTENSIONS_STORAGE_KEY = 'devorbit_extensions_manifest_v2';
 const EXTENSIONS_LOGS_KEY = 'devorbit_extensions_logs_v2';
 const ACTIVE_THEME_STORAGE_KEY = 'devorbit_active_theme_id_v2';
+const EXTENSIONS_DATA_KEY = 'devorbit_extensions_data_v2';
 
 const ExtensionContext = createContext(null);
 
@@ -29,6 +33,24 @@ export const ExtensionProvider = ({ children }) => {
       console.warn('Failed to parse saved extensions from storage:', e);
     }
     return initialExtensionsManifest;
+  });
+
+  // Scoped Extension Data Store (Isolated JSON per extension)
+  const [extensionsData, setExtensionsData] = useState(() => {
+    try {
+      const saved = localStorage.getItem(EXTENSIONS_DATA_KEY);
+      if (saved) return JSON.parse(saved);
+    } catch (e) {
+      console.warn('Failed to parse saved extensions data:', e);
+    }
+    // Initialize default data from manifest
+    const initialData = {};
+    initialExtensionsManifest.forEach((ext) => {
+      if (ext.id && ext.defaultData) {
+        initialData[ext.id] = ext.defaultData;
+      }
+    });
+    return initialData;
   });
 
   // Activity logs
@@ -57,6 +79,15 @@ export const ExtensionProvider = ({ children }) => {
       console.error('Failed to save extensions to localStorage:', e);
     }
   }, [extensions]);
+
+  // Persist extension data changes
+  useEffect(() => {
+    try {
+      localStorage.setItem(EXTENSIONS_DATA_KEY, JSON.stringify(extensionsData));
+    } catch (e) {
+      console.error('Failed to save extensions data to localStorage:', e);
+    }
+  }, [extensionsData]);
 
   // Persist logs
   useEffect(() => {
@@ -96,7 +127,7 @@ export const ExtensionProvider = ({ children }) => {
   }, [activeThemeId, applyThemeStyle]);
 
   // Append new log entry
-  const addLogEntry = (action, extensionId, extensionName, details = '') => {
+  const addLogEntry = useCallback((action, extensionId, extensionName, details = '') => {
     const entry = {
       id: `log_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`,
       timestamp: new Date().toISOString(),
@@ -106,13 +137,39 @@ export const ExtensionProvider = ({ children }) => {
       details,
     };
     setLogs((prev) => [entry, ...prev.slice(0, 99)]);
-  };
+  }, []);
 
   // Check if extension is installed and enabled
   const isExtensionActive = useCallback((extensionId) => {
     const ext = extensions.find((e) => e.id === extensionId);
-    return Boolean(ext && ext.installed && ext.enabled);
+    return Boolean(ext && ext.enabled);
   }, [extensions]);
+
+  // Read scoped data for an extension
+  const getExtensionData = useCallback(
+    (extensionId, defaultData = {}) => {
+      return getExtensionScopedData(extensionsData, extensionId, defaultData);
+    },
+    [extensionsData]
+  );
+
+  // Safely update scoped data for an extension
+  const updateExtensionData = useCallback(
+    (extensionId, updaterOrValue, defaultData = {}) => {
+      if (!extensionId) return;
+      setExtensionsData((prev) => {
+        const nextStore = setExtensionScopedData(prev, extensionId, (current) => {
+          const base = { ...defaultData, ...(current || {}) };
+          if (typeof updaterOrValue === 'function') {
+            return updaterOrValue(base);
+          }
+          return { ...base, ...updaterOrValue };
+        });
+        return nextStore;
+      });
+    },
+    []
+  );
 
   // Enable an extension
   const enableExtension = useCallback((extensionId) => {
@@ -126,15 +183,20 @@ export const ExtensionProvider = ({ children }) => {
       if (target.type === 'theme') {
         setActiveThemeId(target.id);
         return prev.map((e) => {
-          if (e.id === extensionId) return { ...e, enabled: true };
+          if (e.id === extensionId) return { ...e, installed: true, enabled: true };
           if (e.type === 'theme') return { ...e, enabled: false };
           return e;
         });
       }
 
-      return prev.map((e) => (e.id === extensionId ? { ...e, enabled: true } : e));
+      // If extension defines embedded CSS styles, inject them
+      if (target.styles && target.permissions?.ui?.injectCSS !== false) {
+        injectExtensionCSS(target.id, target.styles);
+      }
+
+      return prev.map((e) => (e.id === extensionId ? { ...e, installed: true, enabled: true } : e));
     });
-  }, []);
+  }, [addLogEntry]);
 
   // Disable an extension
   const disableExtension = useCallback((extensionId) => {
@@ -148,12 +210,18 @@ export const ExtensionProvider = ({ children }) => {
         setActiveThemeId(null);
       }
 
+      // Cleanup injected CSS & UI slots
+      removeExtensionCSS(extensionId);
+      slotRegistry.unregisterAll(extensionId);
+
       return prev.map((e) => (e.id === extensionId ? { ...e, enabled: false } : e));
     });
-  }, [activeThemeId]);
+  }, [activeThemeId, addLogEntry]);
 
   // Install a new extension
   const installExtension = useCallback((extensionData) => {
+    const validatedPermissions = validatePermissions(extensionData.permissions);
+
     const newExt = {
       id: extensionData.id || `ext_${Date.now()}`,
       name: extensionData.name || 'Custom Extension',
@@ -163,23 +231,34 @@ export const ExtensionProvider = ({ children }) => {
       category: extensionData.category || 'Tools',
       icon: extensionData.icon || 'Blocks',
       installed: true,
-      enabled: false,
+      enabled: Boolean(extensionData.enabled),
       builtIn: false,
       type: extensionData.type || 'tool',
       directory: extensionData.directory || `src/extensions/${extensionData.id}`,
       config: extensionData.config || {},
+      permissions: validatedPermissions,
+      defaultData: extensionData.defaultData || {},
+      styles: extensionData.styles || '',
     };
+
+    // Initialize default scoped data if provided
+    if (newExt.defaultData && Object.keys(newExt.defaultData).length > 0) {
+      setExtensionsData((prev) => ({
+        ...prev,
+        [newExt.id]: { ...(prev[newExt.id] || {}), ...newExt.defaultData },
+      }));
+    }
 
     setExtensions((prev) => {
       const existing = prev.find((e) => e.id === newExt.id);
       if (existing) {
-        return prev.map((e) => (e.id === newExt.id ? { ...newExt, installed: true, enabled: false } : e));
+        return prev.map((e) => (e.id === newExt.id ? { ...newExt, installed: true } : e));
       }
       return [...prev, newExt];
     });
 
     addLogEntry('install', newExt.id, newExt.name, 'Installed extension package');
-  }, []);
+  }, [addLogEntry]);
 
   // Delete an extension
   const deleteExtension = useCallback((extensionId) => {
@@ -193,9 +272,20 @@ export const ExtensionProvider = ({ children }) => {
         setActiveThemeId(null);
       }
 
+      // Cleanup styles and slots
+      removeExtensionCSS(extensionId);
+      slotRegistry.unregisterAll(extensionId);
+
       return prev.filter((e) => e.id !== extensionId);
     });
-  }, [activeThemeId]);
+
+    // Also clean up extension's scoped data
+    setExtensionsData((prev) => {
+      const next = { ...prev };
+      delete next[extensionId];
+      return next;
+    });
+  }, [activeThemeId, addLogEntry]);
 
   // Clear all activity logs
   const clearLogs = useCallback(() => {
@@ -216,6 +306,10 @@ export const ExtensionProvider = ({ children }) => {
         installExtension,
         deleteExtension,
         clearLogs,
+        // Extension Data & Permissions Engine
+        extensionsData,
+        getExtensionData,
+        updateExtensionData,
       }}
     >
       {children}

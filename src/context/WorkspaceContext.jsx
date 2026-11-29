@@ -249,16 +249,21 @@ export const WorkspaceProvider = ({ children }) => {
   const createTask = useCallback((taskData) => {
     const cleanDeadline = taskData.deadline?.trim() || (taskData.dueDate?.trim() || '');
     const isHotfix = Boolean(taskData.isHotfix || (taskData.tags && taskData.tags.includes('hotfix')) || taskData.status === 'hotfix');
-    const finalStatus = isHotfix && taskData.status !== 'done' ? 'hotfix' : (taskData.status || 'current');
+    const isDone = taskData.status === 'done' || Boolean(taskData.isCompleted) || Boolean(taskData.is_completed);
+    const finalStatus = isDone ? 'done' : (isHotfix && taskData.status !== 'done' ? 'hotfix' : (taskData.status || 'current'));
 
     const newTask = {
       id: generateId('task'),
       projectId: taskData.projectId,
       title: taskData.title.trim(),
       description: taskData.description?.trim() || '',
+      sketch: taskData.sketch || '',
       status: finalStatus,
+      isCompleted: isDone,
+      is_completed: isDone,
+      previousStatus: isDone ? (taskData.previousStatus || 'current') : null,
       priority: taskData.priority || 'medium',
-      tags: taskData.tags || ['feature'],
+      tags: taskData.tags || (isHotfix ? ['hotfix'] : ['feature']),
       dueDate: cleanDeadline,
       deadline: cleanDeadline,
       taskPrompt: taskData.taskPrompt?.trim() || '',
@@ -277,13 +282,14 @@ export const WorkspaceProvider = ({ children }) => {
     // Record creation in undo history
     undoStackRef.current.push({
       type: 'CREATE_TASK',
+      projectId: newTask.projectId,
       task: newTask,
       id: newTask.id,
       title: newTask.title,
     });
     redoStackRef.current = [];
 
-    if (newTask.status === 'done') {
+    if (newTask.status === 'done' || newTask.isCompleted) {
       triggerConfetti();
     }
 
@@ -293,32 +299,62 @@ export const WorkspaceProvider = ({ children }) => {
   const updateTask = useCallback((id, updates) => {
     setData((prev) => {
       const oldTask = prev.tasks.find((t) => t.id === id);
-      const isNewlyDone = updates.status === 'done' && oldTask?.status !== 'done';
-      
-      if (isNewlyDone) {
-        triggerConfetti();
-      }
+      if (!oldTask) return prev;
 
       let finalUpdates = { ...updates };
-      // Every task tagged with hotfix must move to hotfix list
-      if (updates.isHotfix === true && updates.status !== 'done' && oldTask?.status !== 'done') {
+      const oldIsDone = Boolean(oldTask.isCompleted || oldTask.is_completed || oldTask.status === 'done');
+      let newIsDone = oldIsDone;
+
+      if (updates.isCompleted !== undefined || updates.is_completed !== undefined) {
+        newIsDone = Boolean(updates.isCompleted !== undefined ? updates.isCompleted : updates.is_completed);
+      } else if (updates.status !== undefined) {
+        newIsDone = updates.status === 'done';
+      }
+
+      finalUpdates.isCompleted = newIsDone;
+      finalUpdates.is_completed = newIsDone;
+
+      if (!oldIsDone && newIsDone) {
+        triggerConfetti();
+        finalUpdates.status = 'done';
+        finalUpdates.previousStatus = oldTask.status !== 'done' ? (oldTask.status || 'current') : (oldTask.previousStatus || 'current');
+      } else if (oldIsDone && !newIsDone) {
+        const restoredStatus = updates.status && updates.status !== 'done'
+          ? updates.status
+          : (oldTask.previousStatus || 'current');
+        finalUpdates.status = restoredStatus;
+        finalUpdates.previousStatus = null;
+
+        if (restoredStatus === 'hotfix') {
+          finalUpdates.isHotfix = true;
+          if (!finalUpdates.tags) {
+            finalUpdates.tags = oldTask.tags || [];
+          }
+          if (!finalUpdates.tags.includes('hotfix')) {
+            finalUpdates.tags = [...finalUpdates.tags, 'hotfix'];
+          }
+        }
+      }
+
+      // Every task tagged with hotfix must move to hotfix list (unless done)
+      if (finalUpdates.isHotfix === true && finalUpdates.status !== 'done') {
         finalUpdates.status = 'hotfix';
         if (!finalUpdates.tags?.includes('hotfix')) {
-          finalUpdates.tags = [...(oldTask?.tags || []), 'hotfix'];
+          finalUpdates.tags = [...(finalUpdates.tags || oldTask?.tags || []), 'hotfix'];
         }
-      } else if (updates.status === 'hotfix') {
+      } else if (finalUpdates.status === 'hotfix') {
         finalUpdates.isHotfix = true;
         if (!finalUpdates.tags?.includes('hotfix')) {
-          finalUpdates.tags = [...(oldTask?.tags || []), 'hotfix'];
+          finalUpdates.tags = [...(finalUpdates.tags || oldTask?.tags || []), 'hotfix'];
         }
-      } else if (updates.status && updates.status !== 'hotfix' && updates.status !== 'done' && updates.isHotfix === undefined) {
+      } else if (finalUpdates.status && finalUpdates.status !== 'hotfix' && finalUpdates.status !== 'done' && finalUpdates.isHotfix === undefined) {
         finalUpdates.isHotfix = false;
-        finalUpdates.tags = (oldTask?.tags || []).filter((t) => t.toLowerCase() !== 'hotfix');
-      } else if (updates.isHotfix === false) {
+        finalUpdates.tags = (finalUpdates.tags || oldTask?.tags || []).filter((t) => t.toLowerCase() !== 'hotfix');
+      } else if (finalUpdates.isHotfix === false) {
         if (finalUpdates.status === 'hotfix') {
           finalUpdates.status = 'current';
         }
-        finalUpdates.tags = (oldTask?.tags || []).filter((t) => t.toLowerCase() !== 'hotfix');
+        finalUpdates.tags = (finalUpdates.tags || oldTask?.tags || []).filter((t) => t.toLowerCase() !== 'hotfix');
       }
 
       return {
@@ -335,33 +371,59 @@ export const WorkspaceProvider = ({ children }) => {
       const task = prev.tasks.find((t) => t.id === id);
       if (!task) return prev;
 
+      const wasDone = Boolean(task.isCompleted || task.is_completed || task.status === 'done');
+      let targetStatus = newStatus;
+      let isCompleted = newStatus === 'done';
+      let previousStatus = task.previousStatus || null;
       let isHotfix = task.isHotfix;
       let tags = Array.isArray(task.tags) ? [...task.tags] : [];
 
-      if (newStatus === 'hotfix') {
+      if (newStatus === 'done') {
+        isCompleted = true;
+        if (task.status !== 'done') {
+          previousStatus = task.status || 'current';
+        }
+      } else {
+        isCompleted = false;
+        // If task was marked done and is being unchecked:
+        // restore to previousStatus (e.g. 'later', 'hotfix', custom list)
+        if (wasDone) {
+          if (newStatus === 'current' && task.previousStatus) {
+            targetStatus = task.previousStatus;
+          }
+        }
+        previousStatus = null;
+      }
+
+      if (targetStatus === 'hotfix') {
         isHotfix = true;
         if (!tags.includes('hotfix')) tags.push('hotfix');
-      } else if (newStatus !== 'done') {
+      } else if (targetStatus !== 'done') {
         isHotfix = false;
         tags = tags.filter((t) => t.toLowerCase() !== 'hotfix');
       }
 
-      if (task.status !== newStatus) {
+      if (task.status !== targetStatus) {
         undoStackRef.current.push({
           type: 'MOVE_TASK',
+          projectId: task.projectId || activeProjectId,
           taskId: id,
           title: task.title,
           fromStatus: task.status || 'current',
-          toStatus: newStatus,
+          toStatus: targetStatus,
           fromIsHotfix: Boolean(task.isHotfix),
           toIsHotfix: isHotfix,
           fromTags: task.tags || [],
           toTags: tags,
+          fromPreviousStatus: task.previousStatus || null,
+          toPreviousStatus: isCompleted ? previousStatus : null,
+          fromIsCompleted: wasDone,
+          toIsCompleted: isCompleted,
         });
         redoStackRef.current = [];
       }
 
-      const isNewlyDone = newStatus === 'done' && task.status !== 'done';
+      const isNewlyDone = targetStatus === 'done' && !wasDone;
       if (isNewlyDone) {
         triggerConfetti();
       }
@@ -370,12 +432,21 @@ export const WorkspaceProvider = ({ children }) => {
         ...prev,
         tasks: prev.tasks.map((t) =>
           t.id === id
-            ? { ...t, status: newStatus, isHotfix, tags, updatedAt: new Date().toISOString() }
+            ? {
+                ...t,
+                status: targetStatus,
+                isCompleted,
+                is_completed: isCompleted,
+                previousStatus: targetStatus === 'done' ? previousStatus : null,
+                isHotfix,
+                tags,
+                updatedAt: new Date().toISOString(),
+              }
             : t
         ),
       };
     });
-  }, [triggerConfetti]);
+  }, [triggerConfetti, activeProjectId]);
 
   const reorderTasks = useCallback((draggedId, targetId, targetStatus, position = 'before') => {
     if (!draggedId) return;
@@ -385,8 +456,11 @@ export const WorkspaceProvider = ({ children }) => {
       if (taskIndex === -1) return prev;
 
       const draggedTask = { ...prev.tasks[taskIndex] };
+      const wasDone = Boolean(draggedTask.isCompleted || draggedTask.is_completed || draggedTask.status === 'done');
+
       if (targetStatus && targetStatus !== draggedTask.status) {
-        if (targetStatus === 'done' && draggedTask.status !== 'done') {
+        const isTargetDone = targetStatus === 'done';
+        if (isTargetDone && !wasDone) {
           triggerConfetti();
         }
         const prevStatus = draggedTask.status || 'current';
@@ -394,6 +468,17 @@ export const WorkspaceProvider = ({ children }) => {
         const prevTags = draggedTask.tags || [];
 
         draggedTask.status = targetStatus;
+        draggedTask.isCompleted = isTargetDone;
+        draggedTask.is_completed = isTargetDone;
+
+        if (isTargetDone) {
+          if (prevStatus !== 'done') {
+            draggedTask.previousStatus = prevStatus;
+          }
+        } else {
+          draggedTask.previousStatus = null;
+        }
+
         if (targetStatus === 'hotfix') {
           draggedTask.isHotfix = true;
           if (!draggedTask.tags?.includes('hotfix')) {
@@ -407,6 +492,7 @@ export const WorkspaceProvider = ({ children }) => {
 
         undoStackRef.current.push({
           type: 'MOVE_TASK',
+          projectId: draggedTask.projectId || activeProjectId,
           taskId: draggedId,
           title: draggedTask.title,
           fromStatus: prevStatus,
@@ -415,6 +501,10 @@ export const WorkspaceProvider = ({ children }) => {
           toIsHotfix: draggedTask.isHotfix,
           fromTags: prevTags,
           toTags: draggedTask.tags || [],
+          fromPreviousStatus: draggedTask.previousStatus || null,
+          toPreviousStatus: isTargetDone ? draggedTask.previousStatus : null,
+          fromIsCompleted: wasDone,
+          toIsCompleted: isTargetDone,
         });
         redoStackRef.current = [];
       }
@@ -520,6 +610,7 @@ export const WorkspaceProvider = ({ children }) => {
 
       deletionStackRef.current.push({
         type: 'task',
+        projectId: taskToDelete.projectId,
         id: taskToDelete.id,
         title: taskToDelete.title,
       });
@@ -547,6 +638,7 @@ export const WorkspaceProvider = ({ children }) => {
 
       deletionStackRef.current.push({
         type: 'tasks',
+        projectId: deletedBatch[0]?.projectId,
         ids: [...ids],
         count: ids.length,
       });
@@ -593,18 +685,35 @@ export const WorkspaceProvider = ({ children }) => {
   }, []);
 
   // Global Undo Engine (Cmd+Z shortcut: moves task back, undos creation, restores delete, etc.)
-  const undo = useCallback(() => {
+  const undo = useCallback((targetProjectId) => {
     if (!undoStackRef.current || undoStackRef.current.length === 0) {
       return { success: false, message: 'Nothing to undo' };
     }
 
-    const action = undoStackRef.current.pop();
+    let actionIndex = -1;
+    if (targetProjectId) {
+      for (let i = undoStackRef.current.length - 1; i >= 0; i--) {
+        const act = undoStackRef.current[i];
+        if (!act.projectId || act.projectId === targetProjectId || act.id === targetProjectId) {
+          actionIndex = i;
+          break;
+        }
+      }
+      if (actionIndex === -1) {
+        return { success: false, message: 'Nothing to undo in this project' };
+      }
+    } else {
+      actionIndex = undoStackRef.current.length - 1;
+    }
+
+    const [action] = undoStackRef.current.splice(actionIndex, 1);
     if (!action) {
       return { success: false, message: 'Nothing to undo' };
     }
 
     switch (action.type) {
       case 'MOVE_TASK': {
+        const isFromDone = action.fromStatus === 'done' || Boolean(action.fromIsCompleted);
         setData((prev) => ({
           ...prev,
           tasks: prev.tasks.map((t) =>
@@ -612,6 +721,9 @@ export const WorkspaceProvider = ({ children }) => {
               ? {
                   ...t,
                   status: action.fromStatus,
+                  isCompleted: isFromDone,
+                  is_completed: isFromDone,
+                  previousStatus: action.fromPreviousStatus || null,
                   isHotfix: action.fromIsHotfix,
                   tags: action.fromTags,
                   updatedAt: new Date().toISOString(),
@@ -679,18 +791,35 @@ export const WorkspaceProvider = ({ children }) => {
   }, [restoreTask, restoreMultipleTasks, restoreProject]);
 
   // Global Redo Engine (Cmd+Y shortcut: re-moves task forward, re-creates, re-deletes, etc.)
-  const redo = useCallback(() => {
+  const redo = useCallback((targetProjectId) => {
     if (!redoStackRef.current || redoStackRef.current.length === 0) {
       return { success: false, message: 'Nothing to redo' };
     }
 
-    const action = redoStackRef.current.pop();
+    let actionIndex = -1;
+    if (targetProjectId) {
+      for (let i = redoStackRef.current.length - 1; i >= 0; i--) {
+        const act = redoStackRef.current[i];
+        if (!act.projectId || act.projectId === targetProjectId || act.id === targetProjectId) {
+          actionIndex = i;
+          break;
+        }
+      }
+      if (actionIndex === -1) {
+        return { success: false, message: 'Nothing to redo in this project' };
+      }
+    } else {
+      actionIndex = redoStackRef.current.length - 1;
+    }
+
+    const [action] = redoStackRef.current.splice(actionIndex, 1);
     if (!action) {
       return { success: false, message: 'Nothing to redo' };
     }
 
     switch (action.type) {
       case 'MOVE_TASK': {
+        const isToDone = action.toStatus === 'done' || Boolean(action.toIsCompleted);
         setData((prev) => ({
           ...prev,
           tasks: prev.tasks.map((t) =>
@@ -698,6 +827,9 @@ export const WorkspaceProvider = ({ children }) => {
               ? {
                   ...t,
                   status: action.toStatus,
+                  isCompleted: isToDone,
+                  is_completed: isToDone,
+                  previousStatus: action.toPreviousStatus || null,
                   isHotfix: action.toIsHotfix,
                   tags: action.toTags,
                   updatedAt: new Date().toISOString(),
@@ -1306,6 +1438,86 @@ export const WorkspaceProvider = ({ children }) => {
   }, [data.ideas, createProject, addProjectTodo, updateIdea]);
 
   // =========================================================================
+  // Project Feed & Content Bookmarks (Videos, Blogs, Papers, Docs)
+  // =========================================================================
+
+  const getProjectFeedItems = useCallback((projId) => {
+    if (!projId) return [];
+    return (data.feedItems || []).filter((f) => f.projectId === projId);
+  }, [data.feedItems]);
+
+  const addFeedItem = useCallback((feedData) => {
+    const newItem = {
+      id: generateId('feed'),
+      projectId: feedData.projectId,
+      title: feedData.title?.trim() || 'Shared Resource',
+      url: feedData.url?.trim() || '',
+      type: feedData.type || 'link',
+      description: feedData.description?.trim() || '',
+      tags: Array.isArray(feedData.tags) ? feedData.tags : [],
+      author: feedData.author || {
+        name: 'Collaborator',
+        handle: 'collaborator',
+      },
+      createdAt: new Date().toISOString(),
+      likes: 0,
+      isLiked: false,
+      comments: [],
+    };
+
+    setData((prev) => ({
+      ...prev,
+      feedItems: [newItem, ...(prev.feedItems || [])],
+    }));
+
+    return newItem;
+  }, []);
+
+  const deleteFeedItem = useCallback((feedId) => {
+    setData((prev) => ({
+      ...prev,
+      feedItems: (prev.feedItems || []).filter((f) => f.id !== feedId),
+    }));
+  }, []);
+
+  const toggleFeedLike = useCallback((feedId) => {
+    setData((prev) => ({
+      ...prev,
+      feedItems: (prev.feedItems || []).map((f) => {
+        if (f.id !== feedId) return f;
+        const isLiked = !f.isLiked;
+        return {
+          ...f,
+          isLiked,
+          likes: isLiked ? (f.likes || 0) + 1 : Math.max(0, (f.likes || 0) - 1),
+        };
+      }),
+    }));
+  }, []);
+
+  const addFeedComment = useCallback((feedId, commentData) => {
+    const newComment = {
+      id: generateId('cmt'),
+      author: commentData.author || { name: 'Collaborator', handle: 'collaborator' },
+      text: commentData.text?.trim() || '',
+      createdAt: new Date().toISOString(),
+    };
+
+    setData((prev) => ({
+      ...prev,
+      feedItems: (prev.feedItems || []).map((f) => {
+        if (f.id !== feedId) return f;
+        return {
+          ...f,
+          comments: [...(f.comments || []), newComment],
+        };
+      }),
+    }));
+
+    return newComment;
+  }, []);
+
+  // =========================================================================
   // Workspace Backup & Recovery
   // =========================================================================
 
@@ -1355,6 +1567,34 @@ export const WorkspaceProvider = ({ children }) => {
       console.error('Failed to restore workspace data:', err);
       return { success: false, error: err.message || 'Restoration failed' };
     }
+  }, []);
+
+  // =========================================================================
+  // Scoped Extension Data Management
+  // =========================================================================
+
+  const getExtensionData = useCallback((extensionId, defaultData = {}) => {
+    const extStore = data.extensionsData || {};
+    return extStore[extensionId] || defaultData;
+  }, [data.extensionsData]);
+
+  const updateExtensionData = useCallback((extensionId, updaterOrValue) => {
+    if (!extensionId) return;
+    setData((prev) => {
+      const currentStore = prev.extensionsData || {};
+      const currentExtData = currentStore[extensionId] || {};
+      const nextExtData = typeof updaterOrValue === 'function'
+        ? updaterOrValue(currentExtData)
+        : { ...currentExtData, ...updaterOrValue };
+
+      return {
+        ...prev,
+        extensionsData: {
+          ...currentStore,
+          [extensionId]: nextExtData,
+        },
+      };
+    });
   }, []);
 
   const resetWorkspace = useCallback(() => {
@@ -1445,6 +1685,13 @@ export const WorkspaceProvider = ({ children }) => {
         updateIdea,
         deleteIdea,
         convertIdeaToProject,
+        // Content sharing / Bookmarks Feed
+        feedItems: data.feedItems || [],
+        getProjectFeedItems,
+        addFeedItem,
+        deleteFeedItem,
+        toggleFeedLike,
+        addFeedComment,
         // Notes methods
         getProjectNotes,
         saveProjectNote,
@@ -1452,6 +1699,10 @@ export const WorkspaceProvider = ({ children }) => {
         restoreWorkspaceData,
         resetWorkspace,
         triggerConfetti,
+        // Extension Data Engine
+        extensionsData: data.extensionsData || {},
+        getExtensionData,
+        updateExtensionData,
       }}
     >
       {children}

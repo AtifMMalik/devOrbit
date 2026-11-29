@@ -14,19 +14,24 @@ import {
   Terminal,
   Flame,
   ChevronDown,
+  ChevronUp,
   Edit3,
   ExternalLink,
+  PenTool,
 } from 'lucide-react';
 import { PriorityBadge, TagBadge } from '../common/Badge';
 import { MarkdownRenderer, toggleChecklistInMarkdown } from '../common/MarkdownRenderer';
 import { highlightText } from '../../utils/searchHighlight';
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { useToast } from '../../context/ToastContext';
+import { useExtensions } from '../../extensions/ExtensionContext';
+import { getSketchIllustration } from '../../extensions/sketchboard/sketchStorage';
 
 export const TaskCard = ({
   task,
   isSelected = false,
   onSelectToggle,
+  onUnselect,
   onContextMenu,
   onEdit,
   onDelete,
@@ -37,6 +42,8 @@ export const TaskCard = ({
   const navigate = useNavigate();
   const { updateTask, updateTaskStatus, toggleSubtask, searchKeyword, clipboard } = useWorkspace();
   const { toastSuccess } = useToast();
+  const { isExtensionActive } = useExtensions();
+  const isPromptActive = isExtensionActive ? isExtensionActive('task-prompt') : false;
 
   const [dropIndicator, setDropIndicator] = useState(null); // 'before' | 'after' | null
   const [isPromptExpanded, setIsPromptExpanded] = useState(false);
@@ -45,8 +52,10 @@ export const TaskCard = ({
   const [isCopied, setIsCopied] = useState(false);
   const [isDescCopied, setIsDescCopied] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
+  const [isSketchExpanded, setIsSketchExpanded] = useState(false);
+  const taskSketch = task.sketch || getSketchIllustration(task.id);
 
-  const isDone = task.status === 'done';
+  const isDone = Boolean(task.isCompleted || task.is_completed || task.status === 'done');
   const isHotfix = Boolean(task.isHotfix || (task.tags && task.tags.includes('hotfix')));
   const isCut = clipboard?.action === 'cut' && Array.isArray(clipboard?.taskIds) && clipboard.taskIds.includes(task.id);
   const subtasks = task.subtasks || [];
@@ -84,7 +93,8 @@ export const TaskCard = ({
     e.preventDefault();
     e.stopPropagation();
     if (isDone) {
-      updateTaskStatus(task.id, 'current');
+      const targetPrev = task.previousStatus || 'current';
+      updateTaskStatus(task.id, targetPrev);
     } else {
       updateTaskStatus(task.id, 'done');
     }
@@ -304,6 +314,15 @@ export const TaskCard = ({
             onSelectToggle(null, task.id, { isMulti: false });
           }
         }}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget)) {
+            if (!e.relatedTarget || !e.relatedTarget.closest('.task-details')) {
+              if (onUnselect) {
+                onUnselect(task.id);
+              }
+            }
+          }
+        }}
         className="task-details card card-hoverable"
         style={{
           padding: 'var(--space-2-5) var(--space-3)',
@@ -487,7 +506,7 @@ export const TaskCard = ({
           >
             <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', alignItems: 'center' }}>
               {/* Task Prompt 1-Click Copy / Expand Button */}
-              {task.taskPrompt && (
+              {isPromptActive && task.taskPrompt && (
                 <div
                   style={{
                     display: 'inline-flex',
@@ -592,7 +611,7 @@ export const TaskCard = ({
           </div>
 
           {/* Expanded Prompt View (If prompt toggle is clicked on card) */}
-          {isPromptExpanded && task.taskPrompt && (
+          {isPromptActive && isPromptExpanded && task.taskPrompt && (
             <div
               style={{
                 marginTop: 'var(--space-2)',
@@ -730,6 +749,78 @@ export const TaskCard = ({
                 highlight={searchKeyword}
                 onToggleCheckbox={handleToggleDescChecklist}
               />
+            </div>
+          )}
+
+          {/* Collapsible Sketchboard Illustration Preview */}
+          {taskSketch && (
+            <div
+              style={{
+                marginBottom: 'var(--space-2)',
+                borderRadius: 'var(--radius-xs)',
+                border: '1px solid var(--border-subtle)',
+                backgroundColor: 'var(--bg-surface)',
+                overflow: 'hidden',
+              }}
+            >
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setIsSketchExpanded((prev) => !prev);
+                }}
+                style={{
+                  width: '100%',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  padding: 'var(--space-1-5) var(--space-2-5)',
+                  backgroundColor: 'var(--bg-card)',
+                  border: 'none',
+                  borderBottom: isSketchExpanded ? '1px solid var(--border-subtle)' : 'none',
+                  cursor: 'pointer',
+                  color: 'var(--text-secondary)',
+                  fontSize: '10px',
+                  fontWeight: 'var(--font-weight-medium)',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <PenTool size={12} style={{ color: 'var(--color-primary)' }} />
+                  <span>Sketch / Illustration</span>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                  <span style={{ fontSize: '9.5px', color: 'var(--text-muted)' }}>
+                    {isSketchExpanded ? 'Hide' : 'Show'}
+                  </span>
+                  {isSketchExpanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+                </div>
+              </button>
+
+              {isSketchExpanded && (
+                <div
+                  style={{
+                    padding: 'var(--space-2)',
+                    display: 'flex',
+                    justifyContent: 'center',
+                    backgroundColor: 'var(--bg-app)',
+                  }}
+                >
+                  <img
+                    src={taskSketch}
+                    alt="Task illustration sketch"
+                    style={{
+                      maxWidth: '100%',
+                      maxHeight: '220px',
+                      objectFit: 'contain',
+                      borderRadius: 'var(--radius-xs)',
+                      backgroundColor: 'var(--bg-surface)',
+                      border: '1px solid var(--border-subtle)',
+                    }}
+                    loading="lazy"
+                  />
+                </div>
+              )}
             </div>
           )}
 

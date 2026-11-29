@@ -11,6 +11,8 @@ import { ProjectOverviewPage } from './pages/ProjectOverviewPage';
 import { ProjectTasksPage } from './pages/ProjectTasksPage';
 import { ProjectNotesPage } from './pages/ProjectNotesPage';
 import { ProjectAnalyticsPage } from './pages/ProjectAnalyticsPage';
+import { ProjectFeedPage } from './pages/ProjectFeedPage';
+import { LandingPage } from './pages/LandingPage';
 import { AnalyticsProfilePage } from './pages/AnalyticsProfilePage';
 import { SettingsPage } from './pages/SettingsPage';
 import { ExtensionDetailsPage } from './pages/ExtensionDetailsPage';
@@ -33,9 +35,10 @@ export default function App() {
       <ToastProvider>
         <ExtensionProvider>
           <WorkspaceProvider>
-            {isPreloading && <AppPreloader onFinish={() => setIsPreloading(false)} minDuration={2200} />}
+            {isPreloading && <AppPreloader onFinish={() => setIsPreloading(false)} minDuration={1000} />}
             <BrowserRouter>
               <Routes>
+                <Route path="/landing" element={<LandingPage />} />
                 <Route path="/" element={<AppLayout />}>
                   <Route index element={<DashboardOverviewPage />} />
                   <Route path="analytics" element={<AnalyticsProfilePage />} />
@@ -53,10 +56,10 @@ export default function App() {
                   <Route path="project/:projectId/tasks/new" element={<CreateTaskPage />} />
                   <Route path="project/:projectId/tasks/:taskId" element={<CreateTaskPage />} />
                   <Route path="project/:projectId/tasks/:taskId/edit" element={<CreateTaskPage />} />
-                  <Route path="project/:projectId/task/:taskId" element={<CreateTaskPage />} />
                   <Route path="project/:projectId/overview" element={<ProjectOverviewPage />} />
                   <Route path="project/:projectId/notes" element={<ProjectNotesPage />} />
                   <Route path="project/:projectId/analytics" element={<ProjectAnalyticsPage />} />
+                  <Route path="project/:projectId/feed" element={<ProjectFeedPage />} />
                   <Route path="recycle-bin" element={<RecycleBinPage />} />
                   <Route path="settings" element={<SettingsPage />} />
                   <Route path="extensions/:extensionId" element={<ExtensionDetailsPage />} />

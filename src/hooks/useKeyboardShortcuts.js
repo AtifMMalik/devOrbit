@@ -82,10 +82,14 @@ export const useKeyboardShortcuts = ({
         ));
 
       if (isRedoCombo) {
-        e.preventDefault();
-        e.stopPropagation();
-        if (onRedo) onRedo();
-        return;
+        if (onRedo) {
+          const handled = onRedo();
+          if (handled !== false) {
+            e.preventDefault();
+            e.stopPropagation();
+            return;
+          }
+        }
       }
 
       // 5. Undo:
@@ -100,10 +104,14 @@ export const useKeyboardShortcuts = ({
         ));
 
       if (isUndoCombo) {
-        e.preventDefault();
-        e.stopPropagation();
-        if (onUndo) onUndo();
-        return;
+        if (onUndo) {
+          const handled = onUndo();
+          if (handled !== false) {
+            e.preventDefault();
+            e.stopPropagation();
+            return;
+          }
+        }
       }
 
       // 6. New Project:

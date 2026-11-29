@@ -9,6 +9,7 @@ export const TaskKanbanColumn = ({
   tasks = [],
   selectedTaskIds,
   onSelectToggle,
+  onUnselectTask,
   onAddTask,
   onEditTask,
   onDeleteTask,
@@ -174,6 +175,7 @@ export const TaskKanbanColumn = ({
             task={task}
             isSelected={selectedTaskIds && selectedTaskIds.has(task.id)}
             onSelectToggle={onSelectToggle}
+            onUnselect={onUnselectTask}
             onContextMenu={onContextMenu}
             onEdit={onEditTask}
             onDelete={onDeleteTask}

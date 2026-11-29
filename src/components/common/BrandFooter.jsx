@@ -3,7 +3,7 @@ import { DevOrbitLogo } from './DevOrbitLogo';
 
 export const BrandFooter = ({
   compact = false,
-  tagline = 'Fast, offline-first engineering task orchestration',
+  tagline = 'Fast, high-velocity engineering task orchestration',
   style = {},
   className = '',
 }) => {

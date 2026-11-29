@@ -9,6 +9,7 @@ import {
   BookOpen,
   Layers,
   TrendingUp,
+  Share2,
   User,
   Globe,
   ExternalLink,
@@ -251,6 +252,25 @@ export const ProjectHeader = ({
         >
           <TrendingUp size={13} />
           <span>Analytics & Progress</span>
+        </NavLink>
+
+        <NavLink
+          to={`/project/${project.id}/feed`}
+          style={({ isActive }) => ({
+            display: 'flex',
+            alignItems: 'center',
+            gap: 5,
+            padding: 'var(--space-2) 0',
+            fontSize: 'var(--text-xs)',
+            fontWeight: isActive ? 'var(--font-weight-medium)' : 'normal',
+            color: isActive ? 'var(--text-primary)' : 'var(--text-muted)',
+            borderBottom: isActive ? '2px solid var(--color-primary)' : '2px solid transparent',
+            marginBottom: '-1px',
+            textDecoration: 'none',
+          })}
+        >
+          <Share2 size={13} />
+          <span>Feed & Resources</span>
         </NavLink>
       </div>
     </div>

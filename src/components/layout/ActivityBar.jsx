@@ -8,6 +8,7 @@ import {
   Blocks,
   Trash2,
   Settings,
+  Rocket,
   Sun,
   Moon,
   PanelLeftClose,
@@ -267,6 +268,14 @@ export const ActivityBar = ({
           icon={isDark ? Sun : Moon}
           label={isDark ? 'Switch to Light Theme' : 'Switch to Dark Theme'}
           onClick={toggleTheme}
+        />
+
+        {/* Landing Page */}
+        <ActivityBarButton
+          icon={Rocket}
+          label="Explore devOrbit Landing & 3D Orbit"
+          active={location.pathname === '/landing'}
+          onClick={() => handleNav('/landing')}
         />
 
         {/* Settings */}

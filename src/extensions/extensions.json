@@ -332,6 +332,11 @@
     "builtIn": false,
     "type": "tool",
     "directory": "src/extensions/spellcheck",
+    "permissions": {
+      "data": { "mode": "scoped", "allowUpdateValues": false, "allowAugmentShape": false },
+      "ui": { "slots": ["editor:field"], "injectCSS": true }
+    },
+    "defaultData": { "ignoredWords": [] },
     "config": {
       "checkOnType": true,
       "ignoreTechnicalTerms": true,
@@ -351,6 +356,11 @@
     "builtIn": false,
     "type": "ui-component",
     "directory": "src/extensions/domain-research",
+    "permissions": {
+      "data": { "mode": "scoped", "allowUpdateValues": false, "allowAugmentShape": false },
+      "ui": { "slots": ["idea:card:actions", "project:tabs"], "injectCSS": true }
+    },
+    "defaultData": { "savedDomains": [] },
     "config": {
       "defaultTlds": [".com", ".dev", ".io", ".ai", ".app", ".co"],
       "enableAIGenerator": true
@@ -369,6 +379,11 @@
     "builtIn": false,
     "type": "ui-component",
     "directory": "src/extensions/sketchboard",
+    "permissions": {
+      "data": { "mode": "scoped", "allowUpdateValues": false, "allowAugmentShape": true, "allowedNewKeys": ["sketch"] },
+      "ui": { "slots": ["task:modal:tabs", "project:modal:tabs"], "injectCSS": true }
+    },
+    "defaultData": { "recentIllustrations": [] },
     "config": {
       "storageKeyPrefix": "devorbit_extension_sketch_",
       "canvasWidth": 800,
@@ -388,6 +403,15 @@
     "builtIn": false,
     "type": "widget",
     "directory": "src/extensions/pomodoro",
+    "permissions": {
+      "data": { "mode": "scoped", "allowUpdateValues": false, "allowAugmentShape": false, "allowedNewKeys": [] },
+      "ui": { "slots": ["sidebar:bottom"], "injectCSS": true }
+    },
+    "defaultData": {
+      "completedSessions": 0,
+      "workMinutes": 25,
+      "breakMinutes": 5
+    },
     "config": {
       "workMinutes": 25,
       "breakMinutes": 5
@@ -406,8 +430,35 @@
     "builtIn": false,
     "type": "tool",
     "directory": "src/utils/issueExporter.js",
+    "permissions": {
+      "data": { "mode": "scoped" },
+      "ui": { "slots": ["header:actions"], "injectCSS": false }
+    },
+    "defaultData": {},
     "config": {
       "defaultFormat": "markdown"
+    }
+  },
+  {
+    "id": "task-prompt",
+    "name": "Task AI Prompts",
+    "version": "1.0.0",
+    "author": "devOrbit Labs",
+    "description": "Attach dedicated AI / LLM implementation prompts and instructions directly to tasks with 1-click clipboard copying.",
+    "category": "AI & Automation",
+    "icon": "Sparkles",
+    "installed": true,
+    "enabled": false,
+    "builtIn": false,
+    "type": "tool",
+    "directory": "src/extensions/task-prompt",
+    "permissions": {
+      "data": { "mode": "scoped" },
+      "ui": { "slots": ["task:card:actions"], "injectCSS": false }
+    },
+    "defaultData": {},
+    "config": {
+      "copyTemplate": "markdown"
     }
   }
 ]

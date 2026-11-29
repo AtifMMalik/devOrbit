@@ -8,7 +8,7 @@ import { ProjectTree } from './ProjectTree';
 import { ProjectAvatar } from '../common/ProjectAvatar';
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { useExtensions } from '../../extensions/ExtensionContext';
-import { PomodoroWidget } from '../../extensions/pomodoro/PomodoroWidget';
+import { ExtensionSlot } from '../../extensions/core/ExtensionSlot';
 import { DevOrbitLogo } from '../common/DevOrbitLogo';
 import { ExtensionsSidebarPanel } from './ExtensionsSidebarPanel';
 
@@ -201,10 +201,8 @@ export const Sidebar = ({
           </>
         )}
 
-        {/* Animated Floating Pomodoro Timer Card at bottom of main sidebar (Item 6) */}
-        {isExtensionActive && isExtensionActive('pomodoro') && (
-          <PomodoroWidget variant="sidebar-card" />
-        )}
+        {/* Dynamic Extension Slot at bottom of main sidebar */}
+        <ExtensionSlot name="sidebar:bottom" context={{ variant: 'sidebar-card' }} />
 
         {/* VS Code-style Draggable Resizer Handle */}
         {!isMobile && (

@@ -34,6 +34,7 @@ export const ExtensionDetailsPage = () => {
     disableExtension,
     deleteExtension,
     logs,
+    getExtensionData,
   } = useExtensions();
   const { toastSuccess, toastInfo } = useToast();
 
@@ -410,6 +411,73 @@ export const ExtensionDetailsPage = () => {
               }}
             >
               {JSON.stringify(extension.config, null, 2)}
+            </pre>
+          </div>
+        )}
+      </div>
+
+      {/* Extension Permissions & Architecture Sandbox */}
+      <div
+        className="card"
+        style={{
+          padding: 'var(--space-5)',
+          backgroundColor: 'var(--bg-surface)',
+          border: '1px solid var(--border-default)',
+          borderRadius: 'var(--radius-lg)',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 'var(--space-3)',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+          <ShieldCheck size={18} style={{ color: 'var(--color-primary)' }} />
+          <h3 style={{ fontSize: 'var(--text-base)', margin: 0, fontWeight: 'var(--font-weight-semibold)' }}>
+            Permissions & Architecture Sandbox
+          </h3>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 'var(--space-3)' }}>
+          <div style={{ padding: 'var(--space-3)', backgroundColor: 'var(--bg-surface-active)', borderRadius: 'var(--radius-sm)' }}>
+            <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Data Mode:</span>
+            <div style={{ fontSize: 'var(--text-xs)', fontWeight: 'bold', color: 'var(--color-primary)', marginTop: 2 }}>
+              {extension.permissions?.data?.mode === 'augment-core' ? 'Augment Core (Add-Only)' : 'Scoped JSON (Sandboxed)'}
+            </div>
+          </div>
+          <div style={{ padding: 'var(--space-3)', backgroundColor: 'var(--bg-surface-active)', borderRadius: 'var(--radius-sm)' }}>
+            <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Core Key Deletion:</span>
+            <div style={{ fontSize: 'var(--text-xs)', fontWeight: 'bold', color: 'var(--status-done-text)', marginTop: 2 }}>
+              Strictly Forbidden (Zero deletion)
+            </div>
+          </div>
+          <div style={{ padding: 'var(--space-3)', backgroundColor: 'var(--bg-surface-active)', borderRadius: 'var(--radius-sm)' }}>
+            <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Registered UI Slots:</span>
+            <div style={{ fontSize: 'var(--text-xs)', marginTop: 2, fontFamily: 'var(--font-mono)' }}>
+              {extension.permissions?.ui?.slots?.length > 0
+                ? extension.permissions.ui.slots.join(', ')
+                : 'None (Headless/Tool)'}
+            </div>
+          </div>
+        </div>
+
+        {/* Live Scoped Data Preview */}
+        {getExtensionData && (
+          <div style={{ marginTop: 'var(--space-2)' }}>
+            <span style={{ display: 'block', fontSize: '11px', color: 'var(--text-muted)', marginBottom: 4 }}>
+              Current Scoped Extension Data (JSON):
+            </span>
+            <pre
+              style={{
+                padding: 'var(--space-3)',
+                borderRadius: 'var(--radius-sm)',
+                backgroundColor: 'var(--bg-app)',
+                border: '1px solid var(--border-default)',
+                fontSize: '11px',
+                fontFamily: 'var(--font-mono)',
+                overflowX: 'auto',
+                color: 'var(--text-primary)',
+              }}
+            >
+              {JSON.stringify(getExtensionData(extension.id, extension.defaultData || {}), null, 2)}
             </pre>
           </div>
         )}

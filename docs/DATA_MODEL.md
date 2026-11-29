@@ -16,6 +16,7 @@ interface WorkspaceData {
   notes: Note[];                     // Project documentation pages
   deletedTasks: DeletedTask[];       // Soft-deleted tasks (30-day retention)
   deletedProjects: DeletedProject[]; // Soft-deleted projects (30-day retention)
+  extensionsData: Record<string, any>; // Sandboxed scoped JSON state per extension
 }
 ```
 
@@ -109,4 +110,22 @@ The `sanitizeWorkspaceData(rawData)` function ensures zero runtime crashes by:
 - Normalizing project color inputs: validates hex format, supporting custom color pickers and preset palettes.
 - Deduplicating and validating subtasks, todos, and testing checklists.
 - Pruning obsolete legacy template mock IDs.
+
+---
+
+## 6. Extension Scoped Data Model (`workspace.extensionsData`)
+
+Extensions store custom state in a sandboxed, namespaced dictionary within `WorkspaceData`:
+
+```typescript
+interface ExtensionsDataStore {
+  [extensionId: string]: Record<string, any>;
+}
+```
+
+### Security & Integrity Guarantees
+1. **Isolated Namespaces**: Each extension operates within its own `extensionsData[extensionId]` key. Extension A cannot mutate or corrupt Extension B.
+2. **Core Immutability**: Extensions cannot delete or overwrite core keys in `projects`, `tasks`, or root workspace objects.
+3. **Backup & Restore Integration**: Scoped extension state is automatically bundled into full workspace JSON backups and restored seamlessly during imports.
+
 

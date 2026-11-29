@@ -13,6 +13,12 @@ import {
   getSketchIllustration,
   deleteSketchIllustration,
 } from '../src/extensions/sketchboard/sketchStorage.js';
+import {
+  SKETCHBOARD_ASPECT_RATIO,
+  PALETTE,
+  hexToRgba,
+  drawShape,
+} from '../src/extensions/sketchboard/sketchboardEngine.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -206,5 +212,68 @@ describe('Sketchboard Illustration Storage Logic', () => {
 
     deleteSketchIllustration('task_t123');
     assert.strictEqual(getSketchIllustration('task_t123'), null);
+  });
+
+  it('enforces 1.6 : 1 aspect ratio (width 1.6, height 1) for the whiteboard canvas', () => {
+    assert.strictEqual(SKETCHBOARD_ASPECT_RATIO, 1.6);
+    
+    // Proportional height check: Height = Width / 1.6
+    const containerWidths = [800, 640, 960, 1200];
+    for (const width of containerWidths) {
+      const height = width / SKETCHBOARD_ASPECT_RATIO;
+      assert.strictEqual(width / height, 1.6, `Width ${width} to height ${height} ratio must equal 1.6`);
+    }
+
+    // Specific example: 800px width yields exactly 500px height
+    assert.strictEqual(800 / SKETCHBOARD_ASPECT_RATIO, 500);
+  });
+
+  it('converts hex colors to rgba with correct alpha for shape fills and highlighters', () => {
+    assert.strictEqual(hexToRgba('#0084ff', 0.25), 'rgba(0, 132, 255, 0.25)');
+    assert.strictEqual(hexToRgba('#10b981', 0.35), 'rgba(16, 185, 129, 0.35)');
+    assert.strictEqual(hexToRgba('#ffffff', 0.5), 'rgba(255, 255, 255, 0.5)');
+    assert.strictEqual(hexToRgba('#fff', 0.25), 'rgba(255, 255, 255, 0.25)');
+    assert.ok(PALETTE.some((p) => p.color === '#0084ff'), 'Palette must include primary blue');
+    assert.ok(PALETTE.some((p) => p.color === '#10b981'), 'Palette must include emerald');
+  });
+
+  it('renders shapes (rectangle, circle, line, arrow) onto canvas context without throwing', () => {
+    const calls = [];
+    const mockCtx = {
+      save: () => calls.push('save'),
+      restore: () => calls.push('restore'),
+      beginPath: () => calls.push('beginPath'),
+      closePath: () => calls.push('closePath'),
+      moveTo: (x, y) => calls.push(`moveTo(${x},${y})`),
+      lineTo: (x, y) => calls.push(`lineTo(${x},${y})`),
+      strokeRect: (x, y, w, h) => calls.push(`strokeRect(${x},${y},${w},${h})`),
+      fillRect: (x, y, w, h) => calls.push(`fillRect(${x},${y},${w},${h})`),
+      ellipse: (x, y, rx, ry) => calls.push(`ellipse(${x},${y},${rx},${ry})`),
+      stroke: () => calls.push('stroke'),
+      fill: () => calls.push('fill'),
+    };
+
+    // 1. Draw outline rectangle
+    drawShape(mockCtx, 'rectangle', { x: 10, y: 20 }, { x: 60, y: 70 }, { color: '#0084ff', width: 4, isFilled: false });
+    assert.ok(calls.includes('strokeRect(10,20,50,50)'), 'Must draw outline strokeRect');
+
+    // 2. Draw filled rectangle
+    drawShape(mockCtx, 'rectangle', { x: 0, y: 0 }, { x: 100, y: 100 }, { color: '#0084ff', width: 2, isFilled: true });
+    assert.ok(calls.includes('fillRect(0,0,100,100)'), 'Must draw filled fillRect');
+
+    // 3. Draw circle
+    drawShape(mockCtx, 'circle', { x: 10, y: 10 }, { x: 50, y: 50 }, { color: '#10b981', width: 3, isFilled: true });
+    assert.ok(calls.some((c) => c.startsWith('ellipse')), 'Must draw ellipse');
+    assert.ok(calls.includes('fill'), 'Must fill circle when isFilled is true');
+
+    // 4. Draw straight line
+    drawShape(mockCtx, 'line', { x: 5, y: 5 }, { x: 95, y: 95 }, { color: '#f59e0b', width: 2 });
+    assert.ok(calls.includes('moveTo(5,5)'), 'Line must start at origin');
+    assert.ok(calls.includes('lineTo(95,95)'), 'Line must end at destination');
+
+    // 5. Draw arrow
+    drawShape(mockCtx, 'arrow', { x: 10, y: 10 }, { x: 100, y: 50 }, { color: '#f43f5e', width: 3, isFilled: true });
+    assert.ok(calls.some((c) => c.startsWith('moveTo(10,10)')), 'Arrow must start at startCoords');
+    assert.ok(calls.includes('fill'), 'Arrowhead triangle must be filled when isFilled is true');
   });
 });

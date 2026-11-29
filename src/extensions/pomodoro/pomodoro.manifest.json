@@ -1,0 +1,35 @@
+{
+  "id": "pomodoro",
+  "name": "Pomodoro Focus Timer",
+  "version": "1.1.0",
+  "author": "devOrbit Labs",
+  "description": "Productivity session timer with 25m work / 5m break intervals and completed cycle metrics.",
+  "category": "Productivity",
+  "icon": "Timer",
+  "installed": true,
+  "enabled": true,
+  "builtIn": false,
+  "type": "widget",
+  "directory": "src/extensions/pomodoro",
+  "permissions": {
+    "data": {
+      "mode": "scoped",
+      "allowUpdateValues": false,
+      "allowAugmentShape": false,
+      "allowedNewKeys": []
+    },
+    "ui": {
+      "slots": ["sidebar:bottom"],
+      "injectCSS": true
+    }
+  },
+  "defaultData": {
+    "completedSessions": 0,
+    "workMinutes": 25,
+    "breakMinutes": 5
+  },
+  "config": {
+    "workMinutes": 25,
+    "breakMinutes": 5
+  }
+}

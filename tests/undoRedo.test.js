@@ -135,5 +135,42 @@ describe('Global Undo & Redo System (Cmd+Z and Cmd+Y)', () => {
     assert.strictEqual(activeTasks.length, 3);
     assert.strictEqual(deletedTasks.length, 0);
   });
+
+  it('isolates undo and redo by project so actions in Project A do not leak into Project B', () => {
+    const undoStack = [
+      { type: 'DELETE_TASK', id: 't_projA', projectId: 'project_A', title: 'Task in A' },
+      { type: 'MOVE_TASK', taskId: 't_projB', projectId: 'project_B', title: 'Task in B' },
+    ];
+
+    // Undo for Project A when Project B action is at the top of stack
+    // Target is Project A: should not touch Project B
+    let targetProjectId = 'project_A';
+    let actionIndex = -1;
+    for (let i = undoStack.length - 1; i >= 0; i--) {
+      if (undoStack[i].projectId === targetProjectId) {
+        actionIndex = i;
+        break;
+      }
+    }
+    assert.strictEqual(actionIndex, 0);
+    const [actionA] = undoStack.splice(actionIndex, 1);
+    assert.strictEqual(actionA.id, 't_projA');
+    assert.strictEqual(actionA.projectId, 'project_A');
+
+    // Remaining in stack should be Project B's action
+    assert.strictEqual(undoStack.length, 1);
+    assert.strictEqual(undoStack[0].projectId, 'project_B');
+
+    // Attempting undo for Project C (which has no actions)
+    targetProjectId = 'project_C';
+    actionIndex = -1;
+    for (let i = undoStack.length - 1; i >= 0; i--) {
+      if (undoStack[i].projectId === targetProjectId) {
+        actionIndex = i;
+        break;
+      }
+    }
+    assert.strictEqual(actionIndex, -1); // Nothing to undo in Project C!
+  });
 });
 

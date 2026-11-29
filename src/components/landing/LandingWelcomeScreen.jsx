@@ -1,4 +1,5 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   FolderPlus,
   Sparkles,
@@ -11,6 +12,8 @@ import {
   Zap,
   ArrowRight,
   Upload,
+  Rocket,
+  Share2,
 } from 'lucide-react';
 import { Button } from '../common/Button';
 import { DevOrbitLogo } from '../common/DevOrbitLogo';
@@ -18,6 +21,7 @@ import { useWorkspace } from '../../context/WorkspaceContext';
 import { useToast } from '../../context/ToastContext';
 
 export const LandingWelcomeScreen = ({ onNewProject }) => {
+  const navigate = useNavigate();
   const { createProject, createTask, setActiveProjectId } = useWorkspace();
   const { toastSuccess } = useToast();
 
@@ -81,13 +85,13 @@ export const LandingWelcomeScreen = ({ onNewProject }) => {
 
     createTask({
       projectId: sample.id,
-      title: 'Setup PWA offline service worker and cache manifest',
-      description: 'Cache app shell assets for instant zero-latency loads when offline.',
-      taskPrompt: 'Configure workbox precache manifest with CacheFirst strategy for immutable static assets.',
+      title: 'Optimize client caching and asset delivery strategy',
+      description: 'Fine-tune production asset chunks and caching lifecycle for instant page loads.',
+      taskPrompt: 'Configure asset chunks and caching strategy for high-performance delivery.',
       status: 'done',
       priority: 'high',
-      completionNote: 'PWA fully configured with offline asset caching and service worker lifecycle updates.',
-      tags: ['pwa', 'offline'],
+      completionNote: 'Asset caching fully configured with clean chunking and fast load times.',
+      tags: ['performance', 'optimization'],
       subtasks: [
         { id: 'sub_sample_4', text: 'Manifest configuration', completed: true },
         { id: 'sub_sample_5', text: 'Cache invalidation test', completed: true },
@@ -148,7 +152,7 @@ export const LandingWelcomeScreen = ({ onNewProject }) => {
             margin: 0,
           }}
         >
-          A minimalist, local-first workspace for engineering projects. Organize tasks with agile kanban boards, rich markdown specifications, 30-day soft-delete recovery, and instant prompt copying.
+          A minimalist, high-velocity workspace for engineering projects. Organize tasks with agile kanban boards, rich markdown specifications, 30-day soft-delete recovery, and instant prompt copying.
         </p>
 
         {/* Action Buttons */}
@@ -188,6 +192,20 @@ export const LandingWelcomeScreen = ({ onNewProject }) => {
             }}
           >
             Explore Sample Project
+          </Button>
+
+          <Button
+            variant="ghost"
+            size="lg"
+            icon={Rocket}
+            onClick={() => navigate('/landing')}
+            style={{
+              padding: '10px 18px',
+              fontSize: 'var(--text-xs)',
+              border: '1px solid var(--border-default)',
+            }}
+          >
+            View Landing & 3D Hero
           </Button>
         </div>
       </div>
@@ -261,13 +279,13 @@ export const LandingWelcomeScreen = ({ onNewProject }) => {
               justifyContent: 'center',
             }}
           >
-            <Terminal size={18} />
+            <Share2 size={18} />
           </div>
           <h3 style={{ fontSize: 'var(--text-sm)', fontWeight: 'var(--font-weight-semibold)', margin: 0 }}>
-            1-Click Copyable Prompts
+            Resource Feed & Bookmarking
           </h3>
           <p style={{ fontSize: 'var(--text-xs)', color: 'var(--text-secondary)', lineHeight: 1.5, margin: 0 }}>
-            Attach AI prompts and task instructions directly to task cards. Expand to view or copy in a single click directly to your clipboard.
+            Save YouTube videos, engineering blogs, research papers, and architecture documents with threaded discussions and collaborator @mentions.
           </p>
         </div>
 

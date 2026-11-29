@@ -17,7 +17,8 @@ export const useProjectStats = (tasks = []) => {
     let completedSubtasks = 0;
 
     tasks.forEach((task) => {
-      const status = (task.status || 'current').toLowerCase();
+      const isTaskDone = Boolean(task.isCompleted || task.is_completed || task.status === 'done');
+      const status = isTaskDone ? 'done' : (task.status || 'current').toLowerCase();
       if (status === 'current') current++;
       else if (status === 'later') later++;
       else if (status === 'done') done++;
