@@ -21,6 +21,30 @@ import {
 import { useExtensions } from '../../extensions/ExtensionContext';
 import { useToast } from '../../context/ToastContext';
 import { ThemeIcon } from '../../extensions/assets';
+import { Shimmer } from '../common/Shimmer';
+
+export const ExtensionItemSkeleton = () => {
+  return (
+    <div
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        padding: 'var(--space-2) var(--space-2-5)',
+        backgroundColor: 'var(--bg-surface)',
+        borderRadius: 'var(--radius-sm)',
+        border: '1px solid var(--border-default)',
+        gap: 'var(--space-2)',
+      }}
+    >
+      <Shimmer width="28px" height="28px" borderRadius="var(--radius-xs)" />
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4 }}>
+        <Shimmer width="110px" height="13px" />
+        <Shimmer width="75px" height="10px" />
+      </div>
+      <Shimmer width="36px" height="18px" borderRadius="var(--radius-xs)" />
+    </div>
+  );
+};
 
 const ICON_MAP = {
   Palette,
@@ -427,4 +451,6 @@ export const ExtensionsSidebarPanel = ({ onSelectExtension }) => {
     </div>
   );
 };
+
+ExtensionsSidebarPanel.Skeleton = ExtensionItemSkeleton;
 

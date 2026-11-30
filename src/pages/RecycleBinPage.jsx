@@ -5,8 +5,47 @@ import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { PriorityBadge } from '../components/common/Badge';
 import { ProjectAvatar } from '../components/common/ProjectAvatar';
 import { BrandFooter } from '../components/common/BrandFooter';
+import { Shimmer } from '../components/common/Shimmer';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { useToast } from '../context/ToastContext';
+
+export const RecycleItemCardSkeleton = () => {
+  return (
+    <div
+      className="card"
+      style={{
+        padding: 'var(--space-3-5) var(--space-4)',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 'var(--space-2)',
+        backgroundColor: 'var(--bg-surface)',
+        border: '1px solid var(--border-default)',
+        borderRadius: 'var(--radius-md)',
+      }}
+    >
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 'var(--space-3)' }}>
+        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+            <Shimmer width="160px" height="16px" />
+            <Shimmer width="48px" height="18px" borderRadius="var(--radius-xs)" />
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
+            <Shimmer width="120px" height="12px" />
+            <Shimmer width="90px" height="12px" />
+          </div>
+        </div>
+
+        {/* Buttons */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+          <Shimmer width="72px" height="28px" borderRadius="var(--radius-sm)" />
+          <Shimmer width="65px" height="28px" borderRadius="var(--radius-sm)" />
+        </div>
+      </div>
+
+      <Shimmer width="75%" height="11px" />
+    </div>
+  );
+};
 
 export const RecycleBinPage = () => {
   const {
@@ -386,4 +425,6 @@ export const RecycleBinPage = () => {
     </div>
   );
 };
+
+RecycleBinPage.Skeleton = RecycleItemCardSkeleton;
 

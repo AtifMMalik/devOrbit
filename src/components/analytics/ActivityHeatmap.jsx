@@ -3,6 +3,50 @@ import { ActivityCalendar } from 'react-activity-calendar';
 import { Flame, Calendar, Zap } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
 import { calculateProductivityStats } from '../../utils/activityGenerator';
+import { Shimmer } from '../common/Shimmer';
+
+export const ActivityHeatmapSkeleton = () => {
+  return (
+    <div
+      className="card"
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 'var(--space-4)',
+        padding: 'var(--space-5)',
+      }}
+    >
+      {/* Header */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-2)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+          <Shimmer width="16px" height="16px" borderRadius="4px" />
+          <Shimmer width="200px" height="18px" />
+        </div>
+        <div style={{ display: 'flex', gap: 6 }}>
+          <Shimmer width="70px" height="20px" borderRadius="var(--radius-xs)" />
+          <Shimmer width="80px" height="20px" borderRadius="var(--radius-xs)" />
+        </div>
+      </div>
+
+      {/* Grid simulation */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 6, paddingTop: 4 }}>
+        <Shimmer width="100%" height="110px" borderRadius="var(--radius-sm)" />
+      </div>
+
+      {/* Footer Legend */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: 4 }}>
+        <Shimmer width="120px" height="12px" />
+        <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+          <Shimmer width="24px" height="10px" />
+          {[0, 1, 2, 3, 4].map((i) => (
+            <Shimmer key={i} width="10px" height="10px" borderRadius="2px" />
+          ))}
+          <Shimmer width="24px" height="10px" />
+        </div>
+      </div>
+    </div>
+  );
+};
 
 export const ActivityHeatmap = ({
   data = [],
@@ -10,7 +54,11 @@ export const ActivityHeatmap = ({
   subtitle = '',
   showStats = true,
   maxDays = 365,
+  isLoading = false,
 }) => {
+  if (isLoading) {
+    return <ActivityHeatmapSkeleton />;
+  }
   const { theme } = useTheme();
 
   const calendarData = useMemo(() => {
@@ -168,3 +216,5 @@ export const ActivityHeatmap = ({
     </div>
   );
 };
+
+ActivityHeatmap.Skeleton = ActivityHeatmapSkeleton;

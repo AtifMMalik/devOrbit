@@ -28,6 +28,59 @@ import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { MarkdownSyncModal } from '../components/tasks/MarkdownSyncModal';
 import { MarkdownRenderer } from '../components/common/MarkdownRenderer';
 import { CreateFeedPostModal } from '../components/common/CreateFeedPostModal';
+import { Shimmer } from '../components/common/Shimmer';
+
+export const FeedPostCardSkeleton = () => {
+  return (
+    <article
+      className="card"
+      style={{
+        backgroundColor: 'var(--bg-surface)',
+        border: '1px solid var(--border-default)',
+        borderLeft: '3px solid var(--color-primary)',
+        borderRadius: 'var(--radius-md)',
+        padding: 'var(--space-4) var(--space-5)',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 'var(--space-3)',
+      }}
+    >
+      {/* Top Row: Author & Category Badge */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <Shimmer width="26px" height="26px" borderRadius="50%" />
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <Shimmer width="90px" height="13px" />
+              <Shimmer width="50px" height="11px" />
+            </div>
+            <Shimmer width="70px" height="10px" />
+          </div>
+        </div>
+        <Shimmer width="65px" height="20px" borderRadius="var(--radius-full)" />
+      </div>
+
+      {/* Title & Description */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <Shimmer width="60%" height="16px" />
+        <Shimmer width="90%" height="13px" />
+        <Shimmer width="75%" height="13px" />
+      </div>
+
+      {/* Media or URL snippet box */}
+      <Shimmer width="100%" height="70px" borderRadius="var(--radius-sm)" />
+
+      {/* Bottom actions row */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: 4 }}>
+        <div style={{ display: 'flex', gap: 12 }}>
+          <Shimmer width="45px" height="20px" borderRadius="var(--radius-xs)" />
+          <Shimmer width="55px" height="20px" borderRadius="var(--radius-xs)" />
+        </div>
+        <Shimmer width="24px" height="20px" borderRadius="var(--radius-xs)" />
+      </div>
+    </article>
+  );
+};
 
 // Helper to extract YouTube video ID from URL
 function getYouTubeId(url = '') {
@@ -1092,3 +1145,5 @@ export const ProjectFeedPage = () => {
     </div>
   );
 };
+
+ProjectFeedPage.Skeleton = FeedPostCardSkeleton;

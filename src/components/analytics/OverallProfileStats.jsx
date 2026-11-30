@@ -1,6 +1,50 @@
 import React from 'react';
+import { Shimmer } from '../common/Shimmer';
 
-export const OverallProfileStats = ({ tasks = [] }) => {
+export const OverallProfileStatsSkeleton = () => {
+  return (
+    <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+      <div>
+        <Shimmer width="160px" height="18px" />
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 'var(--space-2-5)' }}>
+        {[0, 1, 2, 3].map((idx) => (
+          <div
+            key={idx}
+            style={{
+              padding: 'var(--space-3)',
+              backgroundColor: 'var(--bg-surface)',
+              borderRadius: 'var(--radius-sm)',
+              border: '1px solid var(--border-subtle)',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: 6,
+            }}
+          >
+            <Shimmer width="42px" height="24px" />
+            <Shimmer width="68px" height="12px" />
+          </div>
+        ))}
+      </div>
+
+      {/* Global Progress Bar */}
+      <div style={{ marginTop: 'var(--space-1)' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
+          <Shimmer width="95px" height="12px" />
+          <Shimmer width="65px" height="12px" />
+        </div>
+        <Shimmer width="100%" height="6px" borderRadius="var(--radius-full)" />
+      </div>
+    </div>
+  );
+};
+
+export const OverallProfileStats = ({ tasks = [], isLoading = false }) => {
+  if (isLoading) {
+    return <OverallProfileStatsSkeleton />;
+  }
   const totalTasks = tasks.length;
   const currentTasks = tasks.filter((t) => t.status === 'current').length;
   const laterTasks = tasks.filter((t) => t.status === 'later').length;
@@ -72,3 +116,5 @@ export const OverallProfileStats = ({ tasks = [] }) => {
     </div>
   );
 };
+
+OverallProfileStats.Skeleton = OverallProfileStatsSkeleton;

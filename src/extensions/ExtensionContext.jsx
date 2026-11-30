@@ -114,6 +114,12 @@ export const ExtensionProvider = ({ children }) => {
 
     const themeDef = THEME_DEFINITIONS[themeId];
     styleEl.textContent = themeDef.css;
+
+    // Installed theme should not show effect on landing page; it should stay default
+    if (typeof window !== 'undefined') {
+      const isLanding = window.location.pathname === '/landing' || window.location.hash.includes('/landing');
+      styleEl.disabled = isLanding;
+    }
   }, []);
 
   // Update theme when activeThemeId changes

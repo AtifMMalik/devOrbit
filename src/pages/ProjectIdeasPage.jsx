@@ -15,8 +15,350 @@ import { Button } from '../components/common/Button';
 import { PriorityBadge } from '../components/common/Badge';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { BrandFooter } from '../components/common/BrandFooter';
+import { Shimmer } from '../components/common/Shimmer';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { useToast } from '../context/ToastContext';
+
+export const IdeaCardSkeleton = () => {
+  return (
+    <div
+      className="card"
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        padding: 0,
+        overflow: 'hidden',
+        backgroundColor: 'var(--bg-surface)',
+        borderRadius: 'var(--radius-lg)',
+        border: '1px solid var(--border-default)',
+      }}
+    >
+      <Shimmer width="100%" height="5px" borderRadius="0" />
+
+      <div
+        style={{
+          padding: 'var(--space-5)',
+          display: 'flex',
+          flexDirection: 'column',
+          flex: 1,
+          gap: 'var(--space-4)',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <Shimmer width="60px" height="22px" borderRadius="var(--radius-full)" />
+            <Shimmer width="50px" height="22px" borderRadius="var(--radius-xs)" />
+          </div>
+          <div style={{ display: 'flex', gap: 4 }}>
+            <Shimmer width="28px" height="28px" borderRadius="var(--radius-sm)" />
+            <Shimmer width="28px" height="28px" borderRadius="var(--radius-sm)" />
+          </div>
+        </div>
+
+        <div>
+          <Shimmer width="70%" height="20px" />
+          <div style={{ marginTop: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <Shimmer width="92%" height="13px" />
+            <Shimmer width="65%" height="13px" />
+          </div>
+        </div>
+
+        <div
+          style={{
+            backgroundColor: 'var(--bg-app)',
+            borderRadius: 'var(--radius-md)',
+            padding: 'var(--space-3) var(--space-4)',
+            border: '1px solid var(--border-subtle)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 8,
+          }}
+        >
+          <Shimmer width="110px" height="12px" />
+          <Shimmer width="85%" height="13px" />
+          <Shimmer width="75%" height="13px" />
+        </div>
+
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'auto', paddingTop: 'var(--space-2)' }}>
+          <div style={{ display: 'flex', gap: 4 }}>
+            <Shimmer width="48px" height="18px" borderRadius="var(--radius-xs)" />
+            <Shimmer width="52px" height="18px" borderRadius="var(--radius-xs)" />
+          </div>
+          <Shimmer width="120px" height="30px" borderRadius="var(--radius-sm)" />
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export const IdeaCard = ({
+  idea,
+  projects = [],
+  onEdit,
+  onDelete,
+  onConvertToProject,
+  isLoading = false,
+}) => {
+  const navigate = useNavigate();
+  const { setActiveProjectId } = useWorkspace();
+
+  if (isLoading) {
+    return <IdeaCardSkeleton />;
+  }
+
+  const statusMeta = STATUS_CONFIG[idea.status] || STATUS_CONFIG.draft;
+  const isConverted = idea.status === 'converted';
+  const convertedProject = isConverted && idea.convertedProjectId
+    ? projects.find((p) => p.id === idea.convertedProjectId)
+    : null;
+
+  return (
+    <div
+      className="card card-hoverable animate-fade-in"
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        padding: 0,
+        overflow: 'hidden',
+        backgroundColor: 'var(--bg-surface)',
+        borderRadius: 'var(--radius-lg)',
+        border: isConverted
+          ? '1.5px solid rgba(139, 92, 246, 0.45)'
+          : '1px solid var(--border-default)',
+        transition: 'box-shadow var(--transition-fast), transform var(--transition-fast)',
+      }}
+    >
+      {/* Top Colored Accent Stripe */}
+      <div
+        style={{
+          height: '5px',
+          width: '100%',
+          backgroundColor: idea.color || '#6366f1',
+        }}
+      />
+
+      <div
+        style={{
+          padding: 'var(--space-5)',
+          display: 'flex',
+          flexDirection: 'column',
+          flex: 1,
+          gap: 'var(--space-4)',
+        }}
+      >
+        {/* Status, Priority & Quick Actions */}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <span
+              style={{
+                fontSize: '11px',
+                fontWeight: 'var(--font-weight-medium)',
+                padding: '3px 9px',
+                borderRadius: 'var(--radius-full)',
+                backgroundColor: statusMeta.bg,
+                color: statusMeta.color,
+              }}
+            >
+              {statusMeta.label}
+            </span>
+            <PriorityBadge priority={idea.priority === 'critical' ? 'urgent' : idea.priority} />
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+            <button
+              type="button"
+              onClick={() => onEdit ? onEdit(idea) : navigate(`/ideas/${idea.id}/edit`)}
+              className="btn-icon"
+              style={{ width: 28, height: 28 }}
+              title="Edit Idea Details"
+            >
+              <Pencil size={13} />
+            </button>
+            <button
+              type="button"
+              onClick={() => onDelete(idea)}
+              style={{
+                width: 28,
+                height: 28,
+                color: 'var(--color-danger, #f43f5e)',
+                background: 'transparent',
+                backgroundColor: 'transparent',
+                border: '1px solid var(--border-default)',
+                borderRadius: 'var(--radius-sm)',
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                padding: 0,
+                transition: 'all var(--transition-fast)',
+              }}
+              title="Delete Idea"
+            >
+              <Trash2 size={13} />
+            </button>
+          </div>
+        </div>
+
+        {/* Title & Description */}
+        <div>
+          <h3
+            style={{
+              margin: 0,
+              fontSize: 'var(--text-base)',
+              fontWeight: 'var(--font-weight-bold)',
+              color: 'var(--text-primary)',
+              lineHeight: 1.35,
+            }}
+          >
+            {idea.title}
+          </h3>
+          {idea.description && (
+            <p
+              style={{
+                margin: '8px 0 0 0',
+                fontSize: 'var(--text-xs)',
+                color: 'var(--text-secondary)',
+                lineHeight: 1.6,
+                whiteSpace: 'pre-wrap',
+                wordBreak: 'break-word',
+              }}
+            >
+              {idea.description}
+            </p>
+          )}
+        </div>
+
+        {/* Target Features & Scope Checklist */}
+        {Array.isArray(idea.targetFeatures) && idea.targetFeatures.length > 0 && (
+          <div
+            style={{
+              backgroundColor: 'var(--bg-app)',
+              borderRadius: 'var(--radius-md)',
+              padding: 'var(--space-3) var(--space-4)',
+              border: '1px solid var(--border-subtle)',
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                marginBottom: 8,
+              }}
+            >
+              <span
+                style={{
+                  fontSize: '11px',
+                  fontWeight: 'var(--font-weight-semibold)',
+                  color: 'var(--text-muted)',
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.04em',
+                }}
+              >
+                Target Capabilities ({idea.targetFeatures.length})
+              </span>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              {idea.targetFeatures.map((feat, fIdx) => (
+                <div key={fIdx} style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 'var(--text-xs)', color: 'var(--text-primary)' }}>
+                  <CheckCircle2
+                    size={14}
+                    style={{
+                      color: idea.color || 'var(--color-primary)',
+                      marginTop: 2,
+                      flexShrink: 0,
+                    }}
+                  />
+                  <span>{feat}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Tags */}
+        {Array.isArray(idea.tags) && idea.tags.length > 0 && (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 'auto', paddingTop: 'var(--space-1)' }}>
+            {idea.tags.map((t) => (
+              <span
+                key={t}
+                style={{
+                  fontSize: '11px',
+                  padding: '2px 8px',
+                  borderRadius: 'var(--radius-xs)',
+                  backgroundColor: 'var(--bg-surface-active)',
+                  color: 'var(--text-secondary)',
+                  fontFamily: 'var(--font-mono)',
+                }}
+              >
+                #{t}
+              </span>
+            ))}
+          </div>
+        )}
+
+        {/* Convert to Project Footer CTA */}
+        <div
+          style={{
+            borderTop: '1px solid var(--border-default)',
+            paddingTop: 'var(--space-4)',
+            marginTop: 'var(--space-2)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+          }}
+        >
+          {isConverted ? (
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+              <span style={{ fontSize: 'var(--text-xs)', color: '#8b5cf6', fontWeight: 'var(--font-weight-medium)' }}>
+                ✓ Converted to Project
+              </span>
+              {convertedProject ? (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  icon={ExternalLink}
+                  onClick={() => {
+                    setActiveProjectId(convertedProject.id);
+                    navigate(`/project/${convertedProject.id}/tasks`);
+                  }}
+                >
+                  Open Project
+                </Button>
+              ) : (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  icon={Rocket}
+                  onClick={() => onConvertToProject(idea)}
+                >
+                  Convert Again
+                </Button>
+              )}
+            </div>
+          ) : (
+            <Button
+              variant="primary"
+              size="sm"
+              icon={Rocket}
+              onClick={() => onConvertToProject(idea)}
+              style={{
+                width: '100%',
+                justifyContent: 'center',
+                boxShadow: '0 2px 8px rgba(0, 132, 255, 0.25)',
+              }}
+            >
+              Convert to Active Project
+            </Button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+IdeaCard.Skeleton = IdeaCardSkeleton;
 
 const STATUS_CONFIG = {
   draft: { label: 'Draft', color: 'var(--text-muted)', bg: 'var(--bg-surface-active)' },
@@ -292,274 +634,15 @@ export const ProjectIdeasPage = () => {
             marginBottom: 'var(--space-8)',
           }}
         >
-          {filteredIdeas.map((idea) => {
-            const statusMeta = STATUS_CONFIG[idea.status] || STATUS_CONFIG.draft;
-            const isConverted = idea.status === 'converted';
-            const convertedProject = isConverted && idea.convertedProjectId
-              ? projects.find((p) => p.id === idea.convertedProjectId)
-              : null;
-
-            return (
-              <div
-                key={idea.id}
-                className="card card-hoverable animate-fade-in"
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  padding: 0,
-                  overflow: 'hidden',
-                  backgroundColor: 'var(--bg-surface)',
-                  borderRadius: 'var(--radius-lg)',
-                  border: isConverted
-                    ? '1.5px solid rgba(139, 92, 246, 0.45)'
-                    : '1px solid var(--border-default)',
-                  transition: 'box-shadow var(--transition-fast), transform var(--transition-fast)',
-                }}
-              >
-                {/* Top Colored Accent Stripe */}
-                <div
-                  style={{
-                    height: '5px',
-                    width: '100%',
-                    backgroundColor: idea.color || '#6366f1',
-                  }}
-                />
-
-                <div
-                  style={{
-                    padding: 'var(--space-5)',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    flex: 1,
-                    gap: 'var(--space-4)',
-                  }}
-                >
-                  {/* Status, Priority & Quick Actions */}
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                      <span
-                        style={{
-                          fontSize: '11px',
-                          fontWeight: 'var(--font-weight-medium)',
-                          padding: '3px 9px',
-                          borderRadius: 'var(--radius-full)',
-                          backgroundColor: statusMeta.bg,
-                          color: statusMeta.color,
-                        }}
-                      >
-                        {statusMeta.label}
-                      </span>
-                      <PriorityBadge priority={idea.priority === 'critical' ? 'urgent' : idea.priority} />
-                    </div>
-
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                      <button
-                        type="button"
-                        onClick={() => navigate(`/ideas/${idea.id}/edit`)}
-                        className="btn-icon"
-                        style={{ width: 28, height: 28 }}
-                        title="Edit Idea Details"
-                      >
-                        <Pencil size={13} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setDeletingIdea(idea)}
-                        style={{
-                          width: 28,
-                          height: 28,
-                          color: 'var(--color-danger, #f43f5e)',
-                          background: 'transparent',
-                          backgroundColor: 'transparent',
-                          border: '1px solid var(--border-default)',
-                          borderRadius: 'var(--radius-sm)',
-                          cursor: 'pointer',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          padding: 0,
-                          transition: 'all var(--transition-fast)',
-                        }}
-                        onMouseEnter={(e) => {
-                          e.currentTarget.style.borderColor = 'var(--color-danger, #f43f5e)';
-                        }}
-                        onMouseLeave={(e) => {
-                          e.currentTarget.style.borderColor = 'var(--border-default)';
-                        }}
-                        title="Delete Idea"
-                      >
-                        <Trash2 size={13} />
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Title & Description */}
-                  <div>
-                    <h3
-                      style={{
-                        margin: 0,
-                        fontSize: 'var(--text-base)',
-                        fontWeight: 'var(--font-weight-bold)',
-                        color: 'var(--text-primary)',
-                        lineHeight: 1.35,
-                      }}
-                    >
-                      {idea.title}
-                    </h3>
-                    {idea.description && (
-                      <p
-                        style={{
-                          margin: '8px 0 0 0',
-                          fontSize: 'var(--text-xs)',
-                          color: 'var(--text-secondary)',
-                          lineHeight: 1.6,
-                          whiteSpace: 'pre-wrap',
-                          wordBreak: 'break-word',
-                        }}
-                      >
-                        {idea.description}
-                      </p>
-                    )}
-                  </div>
-
-                  {/* Target Features & Scope Checklist */}
-                  {Array.isArray(idea.targetFeatures) && idea.targetFeatures.length > 0 && (
-                    <div
-                      style={{
-                        backgroundColor: 'var(--bg-app)',
-                        borderRadius: 'var(--radius-md)',
-                        padding: 'var(--space-3) var(--space-4)',
-                        border: '1px solid var(--border-subtle)',
-                      }}
-                    >
-                      <div
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          marginBottom: 8,
-                        }}
-                      >
-                        <span
-                          style={{
-                            fontSize: '11px',
-                            fontWeight: 'var(--font-weight-semibold)',
-                            color: 'var(--text-muted)',
-                            textTransform: 'uppercase',
-                            letterSpacing: '0.04em',
-                          }}
-                        >
-                          Target Features & Scope ({idea.targetFeatures.length})
-                        </span>
-                      </div>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                        {idea.targetFeatures.map((feat, idx) => (
-                          <div
-                            key={idx}
-                            style={{
-                              display: 'flex',
-                              alignItems: 'flex-start',
-                              gap: 8,
-                              fontSize: 'var(--text-xs)',
-                              color: 'var(--text-secondary)',
-                            }}
-                          >
-                            <CheckCircle2
-                              size={13}
-                              style={{
-                                color: idea.color || 'var(--color-primary)',
-                                marginTop: 2,
-                                flexShrink: 0,
-                              }}
-                            />
-                            <span>{feat}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Tags */}
-                  {Array.isArray(idea.tags) && idea.tags.length > 0 && (
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 'auto', paddingTop: 'var(--space-1)' }}>
-                      {idea.tags.map((t) => (
-                        <span
-                          key={t}
-                          style={{
-                            fontSize: '11px',
-                            padding: '2px 8px',
-                            borderRadius: 'var(--radius-xs)',
-                            backgroundColor: 'var(--bg-surface-active)',
-                            color: 'var(--text-secondary)',
-                            fontFamily: 'var(--font-mono)',
-                          }}
-                        >
-                          #{t}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-
-                  {/* Convert to Project Footer CTA */}
-                  <div
-                    style={{
-                      borderTop: '1px solid var(--border-default)',
-                      paddingTop: 'var(--space-4)',
-                      marginTop: 'var(--space-2)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                    }}
-                  >
-                    {isConverted ? (
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
-                        <span style={{ fontSize: 'var(--text-xs)', color: '#8b5cf6', fontWeight: 'var(--font-weight-medium)' }}>
-                          ✓ Converted to Project
-                        </span>
-                        {convertedProject ? (
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            icon={ExternalLink}
-                            onClick={() => {
-                              setActiveProjectId(convertedProject.id);
-                              navigate(`/project/${convertedProject.id}/tasks`);
-                            }}
-                          >
-                            Open Project
-                          </Button>
-                        ) : (
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            icon={Rocket}
-                            onClick={() => handleConvertToProject(idea)}
-                          >
-                            Convert Again
-                          </Button>
-                        )}
-                      </div>
-                    ) : (
-                      <Button
-                        variant="primary"
-                        size="sm"
-                        icon={Rocket}
-                        onClick={() => handleConvertToProject(idea)}
-                        style={{
-                          width: '100%',
-                          justifyContent: 'center',
-                          backgroundColor: idea.color || 'var(--color-primary)',
-                          padding: '7px 14px',
-                        }}
-                      >
-                        Convert to devOrbit Project
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              </div>
-            );
-          })}
+          {filteredIdeas.map((idea) => (
+            <IdeaCard
+              key={idea.id}
+              idea={idea}
+              projects={projects}
+              onConvertToProject={handleConvertToProject}
+              onDelete={setDeletingIdea}
+            />
+          ))}
         </div>
       )}
 

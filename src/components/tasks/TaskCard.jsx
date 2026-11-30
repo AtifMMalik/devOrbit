@@ -26,6 +26,50 @@ import { useWorkspace } from '../../context/WorkspaceContext';
 import { useToast } from '../../context/ToastContext';
 import { useExtensions } from '../../extensions/ExtensionContext';
 import { getSketchIllustration } from '../../extensions/sketchboard/sketchStorage';
+import { Shimmer } from '../common/Shimmer';
+
+export const TaskCardSkeleton = () => {
+  return (
+    <div
+      className="task-details card"
+      style={{
+        padding: 'var(--space-2-5) var(--space-3)',
+        backgroundColor: 'var(--bg-card)',
+        borderRadius: 'var(--radius-sm)',
+        border: '1px solid var(--border-default)',
+        userSelect: 'none',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 'var(--space-2)',
+      }}
+    >
+      {/* Top row: Status Checkbox + Chevron + Title + Priority */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-1-5)' }}>
+        <Shimmer width="16px" height="16px" borderRadius="50%" />
+        <Shimmer width="10px" height="10px" borderRadius="2px" />
+        <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 6 }}>
+          <Shimmer width="60%" height="13px" />
+        </div>
+        <Shimmer width="44px" height="18px" borderRadius="var(--radius-xs)" />
+      </div>
+
+      {/* Subtasks / Checklist summary placeholder */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6, paddingLeft: '26px' }}>
+        <Shimmer width="12px" height="12px" borderRadius="2px" />
+        <Shimmer width="68%" height="11px" />
+      </div>
+
+      {/* Bottom meta row: Tags and Date */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingLeft: '26px', marginTop: 2 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+          <Shimmer width="38px" height="15px" borderRadius="var(--radius-xs)" />
+          <Shimmer width="42px" height="15px" borderRadius="var(--radius-xs)" />
+        </div>
+        <Shimmer width="55px" height="11px" />
+      </div>
+    </div>
+  );
+};
 
 export const TaskCard = ({
   task,
@@ -38,7 +82,11 @@ export const TaskCard = ({
   onDragStart,
   onDragEnd,
   onDropOnTask,
+  isLoading = false,
 }) => {
+  if (isLoading) {
+    return <TaskCardSkeleton />;
+  }
   const navigate = useNavigate();
   const { updateTask, updateTaskStatus, toggleSubtask, searchKeyword, clipboard } = useWorkspace();
   const { toastSuccess } = useToast();
@@ -981,3 +1029,5 @@ export const TaskCard = ({
     </div>
   );
 };
+
+TaskCard.Skeleton = TaskCardSkeleton;

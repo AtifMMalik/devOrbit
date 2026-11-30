@@ -5,12 +5,85 @@ import { useToast } from '../../context/ToastContext';
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { MarkdownRenderer, toggleChecklistInMarkdown } from '../common/MarkdownRenderer';
 import { getCaretCoordinates } from '../../utils/caretCoordinates';
+import { Shimmer } from '../common/Shimmer';
+
+export const MarkdownEditorSkeleton = () => {
+  return (
+    <div
+      className="card"
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        height: '100%',
+        minHeight: '520px',
+        padding: 0,
+        overflow: 'hidden',
+        backgroundColor: 'var(--bg-surface)',
+        border: '1px solid var(--border-default)',
+        borderRadius: 'var(--radius-md)',
+      }}
+    >
+      {/* Header toolbar */}
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          padding: 'var(--space-3) var(--space-4)',
+          borderBottom: '1px solid var(--border-default)',
+          backgroundColor: 'var(--bg-surface-active)',
+          gap: 'var(--space-3)',
+        }}
+      >
+        <Shimmer width="240px" height="26px" borderRadius="var(--radius-xs)" />
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <Shimmer width="65px" height="28px" borderRadius="var(--radius-xs)" />
+          <Shimmer width="65px" height="28px" borderRadius="var(--radius-xs)" />
+          <Shimmer width="75px" height="28px" borderRadius="var(--radius-xs)" />
+        </div>
+      </div>
+
+      {/* Formatting tools bar */}
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 6,
+          padding: 'var(--space-2) var(--space-4)',
+          borderBottom: '1px solid var(--border-subtle)',
+        }}
+      >
+        {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+          <Shimmer key={i} width="24px" height="24px" borderRadius="var(--radius-xs)" />
+        ))}
+      </div>
+
+      {/* Editor Content Lines */}
+      <div style={{ padding: 'var(--space-6)', display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <Shimmer width="45%" height="22px" />
+        <Shimmer width="90%" height="14px" />
+        <Shimmer width="82%" height="14px" />
+        <Shimmer width="88%" height="14px" />
+        <Shimmer width="60%" height="14px" />
+        <div style={{ marginTop: 8 }}>
+          <Shimmer width="35%" height="18px" />
+        </div>
+        <Shimmer width="92%" height="14px" />
+        <Shimmer width="78%" height="14px" />
+      </div>
+    </div>
+  );
+};
 
 export const MarkdownEditor = ({
   initialTitle = '',
   initialContent = '',
   onSave,
+  isLoading = false,
 }) => {
+  if (isLoading) {
+    return <MarkdownEditorSkeleton />;
+  }
   const { toastSuccess } = useToast();
   const [title, setTitle] = useState(initialTitle);
   const [content, setContent] = useState(initialContent);
@@ -549,3 +622,5 @@ export const MarkdownEditor = ({
     </div>
   );
 };
+
+MarkdownEditor.Skeleton = MarkdownEditorSkeleton;

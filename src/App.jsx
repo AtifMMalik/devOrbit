@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { ThemeProvider } from './context/ThemeContext';
 import { ToastProvider } from './context/ToastContext';
 import { WorkspaceProvider } from './context/WorkspaceContext';
@@ -22,6 +22,19 @@ import { ProjectIdeasPage } from './pages/ProjectIdeasPage';
 import { CreateIdeaPage } from './pages/CreateIdeaPage';
 import { RecycleBinPage } from './pages/RecycleBinPage';
 
+function LandingThemeGuard() {
+  const location = useLocation();
+
+  useEffect(() => {
+    const styleEl = document.getElementById('devorbit-active-theme');
+    if (styleEl) {
+      styleEl.disabled = location.pathname === '/landing';
+    }
+  }, [location.pathname]);
+
+  return null;
+}
+
 export default function App() {
   const [isPreloading, setIsPreloading] = useState(true);
 
@@ -37,6 +50,7 @@ export default function App() {
           <WorkspaceProvider>
             {isPreloading && <AppPreloader onFinish={() => setIsPreloading(false)} minDuration={1000} />}
             <BrowserRouter>
+              <LandingThemeGuard />
               <Routes>
                 <Route path="/landing" element={<LandingPage />} />
                 <Route path="/" element={<AppLayout />}>

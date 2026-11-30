@@ -25,6 +25,185 @@ import { exportWorkspaceJSON } from '../utils/storage';
 import { Button } from '../components/common/Button';
 import { Modal } from '../components/common/Modal';
 import { DataSyncProgressModal } from '../components/common/DataSyncProgressModal';
+import { Shimmer } from '../components/common/Shimmer';
+
+export const ThemeCardSkeleton = () => {
+  return (
+    <div
+      style={{
+        padding: 'var(--space-4)',
+        borderRadius: 'var(--radius-md)',
+        backgroundColor: 'var(--bg-surface)',
+        border: '1px solid var(--border-subtle)',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 'var(--space-3)',
+      }}
+    >
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 'var(--space-2)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2-5)' }}>
+          <Shimmer width="36px" height="36px" borderRadius="var(--radius-sm)" />
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <Shimmer width="100px" height="14px" />
+              <Shimmer width="35px" height="10px" />
+            </div>
+            <Shimmer width="80px" height="11px" />
+          </div>
+        </div>
+        <Shimmer width="60px" height="24px" borderRadius="var(--radius-xs)" />
+      </div>
+
+      <Shimmer width="90%" height="12px" />
+      <Shimmer width="70%" height="12px" />
+
+      {/* Palette preview */}
+      <div style={{ display: 'flex', gap: 6, marginTop: 4 }}>
+        {[0, 1, 2, 3].map((i) => (
+          <Shimmer key={i} width="32px" height="18px" borderRadius="var(--radius-xs)" />
+        ))}
+      </div>
+    </div>
+  );
+};
+
+export const ThemeCard = ({
+  theme,
+  isActive = false,
+  onApply,
+  isLoading = false,
+}) => {
+  if (isLoading) {
+    return <ThemeCardSkeleton />;
+  }
+
+  const primaryColor = theme.config?.primaryColor || '#0084ff';
+  const accentColor = theme.config?.accentColor || '#38bdf8';
+  const hueColor = theme.config?.hueColor || theme.config?.primaryColor || '#090d16';
+
+  return (
+    <div
+      style={{
+        padding: 'var(--space-4)',
+        borderRadius: 'var(--radius-md)',
+        backgroundColor: 'var(--bg-surface)',
+        border: isActive ? '2px solid var(--color-primary)' : '1px solid var(--border-subtle)',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 'var(--space-3)',
+        position: 'relative',
+        transition: 'border-color var(--transition-fast)',
+      }}
+    >
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 'var(--space-2)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2-5)' }}>
+          <div
+            style={{
+              width: 36,
+              height: 36,
+              borderRadius: 'var(--radius-sm)',
+              backgroundColor: 'var(--bg-surface-active)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0,
+            }}
+          >
+            <ThemeIcon themeId={theme.id} size={24} />
+          </div>
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-1-5)' }}>
+              <span style={{ fontSize: 'var(--text-sm)', fontWeight: 'var(--font-weight-semibold)', color: 'var(--text-primary)' }}>
+                {theme.name}
+              </span>
+              <span style={{ fontSize: '10px', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
+                v{theme.version}
+              </span>
+            </div>
+            <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: 2 }}>
+              By {theme.author} • {theme.category}
+            </div>
+          </div>
+        </div>
+
+        {isActive ? (
+          <span
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 4,
+              fontSize: '11px',
+              fontWeight: 'var(--font-weight-semibold)',
+              color: 'var(--status-done-text)',
+              backgroundColor: 'var(--status-done-bg)',
+              padding: '2px 8px',
+              borderRadius: 'var(--radius-xs)',
+            }}
+          >
+            <Check size={12} /> Active
+          </span>
+        ) : null}
+      </div>
+
+      <p style={{ fontSize: 'var(--text-xs)', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.4, flex: 1 }}>
+        {theme.description}
+      </p>
+
+      {/* Palette Preview Swatches */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6, paddingTop: 4 }}>
+        <span style={{ fontSize: '10px', color: 'var(--text-muted)' }}>Tokens:</span>
+        <div style={{ display: 'flex', gap: 4 }}>
+          {[primaryColor, accentColor, hueColor].map((hex, i) => (
+            <div
+              key={i}
+              style={{
+                width: 18,
+                height: 18,
+                borderRadius: 'var(--radius-xs)',
+                backgroundColor: hex,
+                border: '1px solid rgba(255, 255, 255, 0.15)',
+              }}
+              title={hex}
+            />
+          ))}
+        </div>
+      </div>
+
+      {/* Action buttons */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginTop: 'auto', paddingTop: 'var(--space-1)' }}>
+        <Link
+          to={`/extensions/${theme.id}`}
+          style={{
+            fontSize: '11px',
+            color: 'var(--text-secondary)',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 4,
+            padding: '4px 8px',
+            borderRadius: 'var(--radius-xs)',
+            border: '1px solid var(--border-default)',
+            textDecoration: 'none',
+          }}
+        >
+          Details
+        </Link>
+
+        {!isActive && (
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => onApply(theme)}
+            style={{ flex: 1, justifyContent: 'center' }}
+          >
+            Apply Theme
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+};
+
+ThemeCard.Skeleton = ThemeCardSkeleton;
 
 export const SettingsPage = () => {
   const { projects, tasks, notes, restoreWorkspaceData, resetWorkspace } = useWorkspace();
@@ -401,128 +580,16 @@ export const SettingsPage = () => {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 'var(--space-3)' }}>
           {themeExtensions.map((theme) => {
             const isActive = activeThemeId === theme.id;
-            const primaryColor = theme.config?.primaryColor || '#0084ff';
-            const accentColor = theme.config?.accentColor || '#38bdf8';
-            const hueColor = theme.config?.hueColor || theme.config?.primaryColor || '#090d16';
-
             return (
-              <div
+              <ThemeCard
                 key={theme.id}
-                style={{
-                  padding: 'var(--space-4)',
-                  borderRadius: 'var(--radius-md)',
-                  backgroundColor: 'var(--bg-surface)',
-                  border: isActive ? '2px solid var(--color-primary)' : '1px solid var(--border-subtle)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 'var(--space-3)',
-                  position: 'relative',
-                  transition: 'border-color var(--transition-fast)',
+                theme={theme}
+                isActive={isActive}
+                onApply={(t) => {
+                  enableExtension(t.id);
+                  toastSuccess(`Applied theme "${t.name}"`);
                 }}
-              >
-                <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 'var(--space-2)' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2-5)' }}>
-                    <div
-                      style={{
-                        width: 36,
-                        height: 36,
-                        borderRadius: 'var(--radius-sm)',
-                        backgroundColor: 'var(--bg-surface-active)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        flexShrink: 0,
-                      }}
-                    >
-                      <ThemeIcon themeId={theme.id} size={24} />
-                    </div>
-                    <div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-1-5)' }}>
-                        <span style={{ fontSize: 'var(--text-sm)', fontWeight: 'var(--font-weight-semibold)', color: 'var(--text-primary)' }}>
-                          {theme.name}
-                        </span>
-                        <span style={{ fontSize: '10px', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
-                          v{theme.version}
-                        </span>
-                      </div>
-                      <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: 2 }}>
-                        By {theme.author} • {theme.category}
-                      </div>
-                    </div>
-                  </div>
-
-                  {isActive ? (
-                    <span
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 4,
-                        fontSize: '11px',
-                        padding: '2px 8px',
-                        borderRadius: 'var(--radius-full)',
-                        backgroundColor: 'var(--status-done-bg)',
-                        color: 'var(--status-done-text)',
-                        fontWeight: 'var(--font-weight-medium)',
-                      }}
-                    >
-                      <Check size={12} />
-                      Active
-                    </span>
-                  ) : null}
-                </div>
-
-                <p style={{ margin: 0, fontSize: 'var(--text-xs)', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
-                  {theme.description}
-                </p>
-
-                {/* Color Swatch Preview */}
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-2)', marginTop: 'auto' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-                    <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Palette:</span>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                      <div
-                        style={{ width: 18, height: 18, borderRadius: 4, backgroundColor: primaryColor, border: '1px solid var(--border-default)' }}
-                        title={`Primary: ${primaryColor}`}
-                      />
-                      <div
-                        style={{ width: 18, height: 18, borderRadius: 4, backgroundColor: accentColor, border: '1px solid var(--border-default)' }}
-                        title={`Accent: ${accentColor}`}
-                      />
-                      <div
-                        style={{ width: 18, height: 18, borderRadius: 4, backgroundColor: hueColor, border: '1px solid var(--border-default)' }}
-                        title={`Hue background: ${hueColor}`}
-                      />
-                    </div>
-                  </div>
-
-                  <Link
-                    to={`/extensions/${theme.id}`}
-                    style={{ fontSize: '11px', color: 'var(--color-primary)', textDecoration: 'none' }}
-                  >
-                    Details →
-                  </Link>
-                </div>
-
-                <div style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: 'var(--space-2)' }}>
-                  {isActive ? (
-                    <Button variant="secondary" size="sm" disabled style={{ opacity: 0.7 }}>
-                      Applied Theme
-                    </Button>
-                  ) : (
-                    <Button
-                      variant="primary"
-                      size="sm"
-                      icon={Palette}
-                      onClick={() => {
-                        enableExtension(theme.id);
-                        toastSuccess(`Applied theme "${theme.name}"`);
-                      }}
-                    >
-                      Apply Theme
-                    </Button>
-                  )}
-                </div>
-              </div>
+              />
             );
           })}
         </div>

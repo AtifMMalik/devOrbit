@@ -6,12 +6,68 @@ import { useProjectStats } from '../../hooks/useProjectStats';
 import { TagBadge } from '../common/Badge';
 import { ProjectAvatar } from '../common/ProjectAvatar';
 import { GithubIcon } from '../common/Icons';
+import { Shimmer } from '../common/Shimmer';
+
+export const ProjectCardSkeleton = () => {
+  return (
+    <div
+      className="card"
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'space-between',
+        padding: 'var(--space-3-5)',
+        minHeight: '160px',
+      }}
+    >
+      <div>
+        {/* Top Bar: Avatar + Title + Buttons */}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'var(--space-1-5)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+            <Shimmer width="24px" height="24px" borderRadius="var(--radius-sm)" />
+            <Shimmer width="130px" height="16px" borderRadius="var(--radius-xs)" />
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+            <Shimmer width="22px" height="22px" borderRadius="var(--radius-xs)" />
+            <Shimmer width="22px" height="22px" borderRadius="var(--radius-xs)" />
+          </div>
+        </div>
+
+        {/* Description */}
+        <div style={{ marginTop: 'var(--space-2)', marginBottom: 'var(--space-3)', display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <Shimmer width="88%" height="12px" />
+          <Shimmer width="65%" height="12px" />
+        </div>
+
+        {/* Tags, links, and subproject count */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-1-5)', flexWrap: 'wrap' }}>
+          <Shimmer width="54px" height="18px" borderRadius="var(--radius-xs)" />
+          <Shimmer width="78px" height="18px" borderRadius="var(--radius-xs)" />
+          <Shimmer width="44px" height="18px" borderRadius="var(--radius-xs)" />
+        </div>
+      </div>
+
+      {/* Bottom Progress */}
+      <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: 'var(--space-2-5)', marginTop: 'var(--space-2)' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+          <Shimmer width="80px" height="11px" />
+          <Shimmer width="32px" height="11px" />
+        </div>
+        <Shimmer width="100%" height="3px" borderRadius="var(--radius-full)" />
+      </div>
+    </div>
+  );
+};
 
 export const ProjectCard = ({
   project,
   onEdit,
   onAddSubproject,
+  isLoading = false,
 }) => {
+  if (isLoading) {
+    return <ProjectCardSkeleton />;
+  }
   const navigate = useNavigate();
   const { getSubProjects, getProjectTasks, setActiveProjectId } = useWorkspace();
 
@@ -202,3 +258,5 @@ export const ProjectCard = ({
     </div>
   );
 };
+
+ProjectCard.Skeleton = ProjectCardSkeleton;

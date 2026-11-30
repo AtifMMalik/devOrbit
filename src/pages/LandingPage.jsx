@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Rocket,
@@ -34,6 +34,20 @@ export const LandingPage = () => {
   const { toastSuccess } = useToast();
 
   const [activeFeatureTab, setActiveFeatureTab] = useState('kanban');
+
+  // Ensure installed themes do not affect the landing page; it stays default
+  useEffect(() => {
+    const styleEl = document.getElementById('devorbit-active-theme');
+    if (styleEl) {
+      styleEl.disabled = true;
+    }
+    return () => {
+      const el = document.getElementById('devorbit-active-theme');
+      if (el) {
+        el.disabled = false;
+      }
+    };
+  }, []);
 
   const handleLaunchSample = () => {
     // If projects already exist, just navigate to workspace
@@ -326,12 +340,17 @@ export const LandingPage = () => {
             >
               Where Software Rockets From{' '}
               <span
+                className="landing-hero-gradient-text"
                 style={{
-                  background: isDark
+                  display: 'inline-block',
+                  backgroundImage: isDark
                     ? 'linear-gradient(135deg, #38bdf8 0%, #0084ff 50%, #34d399 100%)'
                     : 'linear-gradient(135deg, #0077f5 0%, #0284c7 50%, #059669 100%)',
                   WebkitBackgroundClip: 'text',
+                  backgroundClip: 'text',
                   WebkitTextFillColor: 'transparent',
+                  color: 'transparent',
+                  textShadow: 'none',
                 }}
               >
                 Concept to Orbit.

@@ -1,8 +1,59 @@
 import React from 'react';
 import { PriorityBadge } from '../common/Badge';
+import { Shimmer } from '../common/Shimmer';
 
-export const ProjectProgressChart = ({ analytics, showPriority = false }) => {
-  if (!analytics) return null;
+export const ProjectProgressChartSkeleton = ({ showPriority = false }) => {
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: showPriority ? 'repeat(auto-fit, minmax(320px, 1fr))' : '1fr', gap: 'var(--space-4)' }}>
+      <div
+        className="card"
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'minmax(240px, 1.4fr) minmax(180px, 1fr)',
+          gap: 'var(--space-6)',
+          alignItems: 'center',
+          padding: '24px 28px',
+          backgroundColor: 'var(--bg-surface)',
+          borderRadius: 'var(--radius-md)',
+          border: '1px solid var(--border-default)',
+        }}
+      >
+        {/* Left Column: Title, Subtitle, and Progress Bar Rows */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3-5)' }}>
+          <div>
+            <Shimmer width="180px" height="20px" />
+            <div style={{ marginTop: 6 }}>
+              <Shimmer width="120px" height="12px" />
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2-5)' }}>
+            {[0, 1, 2, 3].map((idx) => (
+              <div key={idx} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <Shimmer width="60px" height="12px" />
+                  <Shimmer width="30px" height="12px" />
+                </div>
+                <Shimmer width="100%" height="8px" borderRadius="var(--radius-full)" />
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Right Column: Donut Gauge Center */}
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+          <Shimmer width="156px" height="156px" borderRadius="50%" />
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export const ProjectProgressChart = ({ analytics, showPriority = false, isLoading = false }) => {
+  if (isLoading || !analytics) {
+    if (isLoading) return <ProjectProgressChartSkeleton showPriority={showPriority} />;
+    return null;
+  }
 
   const {
     totalTasks = 0,
@@ -282,3 +333,5 @@ export const ProjectProgressChart = ({ analytics, showPriority = false }) => {
     </div>
   );
 };
+
+ProjectProgressChart.Skeleton = ProjectProgressChartSkeleton;
