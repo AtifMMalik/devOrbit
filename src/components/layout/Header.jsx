@@ -1,12 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Search,
   Download,
   FolderPlus,
   RotateCw,
   Menu,
-  Maximize,
-  Minimize,
 } from 'lucide-react';
 import { Button } from '../common/Button';
 import { useWorkspace } from '../../context/WorkspaceContext';
@@ -18,36 +15,31 @@ import { ProjectAvatar } from '../common/ProjectAvatar';
 import { HeaderSearchBar } from './HeaderSearchBar';
 
 export const Header = ({
-  onOpenSearch,
   onNewProject,
-  sidebarCollapsed = false,
   onToggleSidebar,
   isMobile = false,
 }) => {
   const { projects, tasks, notes, activeProjectId, getProject } = useWorkspace();
   const { toastSuccess, toastInfo } = useToast();
-  const { isInstallable, isInstalled, isReloading, hasUpdate, promptInstall, reloadPWA } = usePWAInstall();
+  const { isReloading, hasUpdate, reloadPWA } = usePWAInstall();
 
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
-  const [isFullscreen, setIsFullscreen] = useState(
-    typeof document !== 'undefined' ? Boolean(document.fullscreenElement) : false
-  );
+  const [isWcoVisible, setIsWcoVisible] = useState(() => {
+    if (typeof navigator !== 'undefined' && 'windowControlsOverlay' in navigator) {
+      return Boolean(navigator.windowControlsOverlay?.visible);
+    }
+    return false;
+  });
 
   useEffect(() => {
-    const handleFullscreenChange = () => {
-      setIsFullscreen(Boolean(document.fullscreenElement));
+    if (typeof navigator === 'undefined' || !('windowControlsOverlay' in navigator)) return;
+    const wco = navigator.windowControlsOverlay;
+    const handleGeometryChange = () => {
+      setIsWcoVisible(Boolean(wco.visible));
     };
-    document.addEventListener('fullscreenchange', handleFullscreenChange);
-    return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
+    wco.addEventListener('geometrychange', handleGeometryChange);
+    return () => wco.removeEventListener('geometrychange', handleGeometryChange);
   }, []);
-
-  const toggleFullscreen = () => {
-    if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen?.().catch(() => {});
-    } else {
-      document.exitFullscreen?.().catch(() => {});
-    }
-  };
 
   const activeProject = activeProjectId ? getProject(activeProjectId) : null;
 
@@ -68,8 +60,10 @@ export const Header = ({
 
   return (
     <header
+      className={`pwa-titlebar-header ${isWcoVisible ? 'pwa-wco-active' : ''}`}
       style={{
-        height: 'var(--header-height)',
+        height: isWcoVisible ? 'env(titlebar-area-height, var(--header-height))' : 'var(--header-height)',
+        minHeight: 'var(--header-height)',
         backgroundColor: 'var(--bg-header)',
         borderBottom: '1px solid var(--border-default)',
         display: 'flex',
@@ -82,8 +76,8 @@ export const Header = ({
         gap: 'var(--space-2)',
       }}
     >
-      {/* Left: Quick Search Bar */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+      {/* Left: Quick Search Bar & Active Project */}
+      <div className="pwa-no-drag" style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', minWidth: 0 }}>
         {isMobile && (
           <button
             type="button"
@@ -114,9 +108,10 @@ export const Header = ({
               fontSize: 'var(--text-xs)',
               color: 'var(--text-secondary)',
               marginLeft: 'var(--space-1)',
+              minWidth: 0,
             }}
           >
-            <ProjectAvatar project={activeProject} size={26} showGlow />
+            <ProjectAvatar project={activeProject} size={24} showGlow />
             <span style={{ fontWeight: 'var(--font-weight-medium)', color: 'var(--text-primary)' }} className="truncate">
               {activeProject.name}
             </span>
@@ -124,9 +119,8 @@ export const Header = ({
         )}
       </div>
 
-      {/* Right: + New Project button, Backup Export, Reload app, Theme toggle, Fullscreen */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-        {/* New Project Button with Theme Primary Color */}
+      {/* Right: + New Project, Export Backup, and Update Indicator (only when update available) */}
+      <div className="pwa-no-drag" style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexShrink: 0 }}>
         <Button
           variant="primary"
           size="sm"
@@ -138,58 +132,38 @@ export const Header = ({
         </Button>
 
         <button
+          type="button"
           onClick={handleStartExport}
           className="btn-icon"
           title="Export JSON Backup"
-          style={{ color: '#ffffff' }}
+          style={{ color: 'var(--text-secondary)' }}
         >
           <Download size={14} />
         </button>
 
-        {/* Reload App / Refresh PWA Cache */}
-        <button
-          onClick={() => {
-            toastInfo('Reloading devOrbit...');
-            reloadPWA();
-          }}
-          className="btn-icon"
-          title={hasUpdate ? 'Update available! Click to reload' : 'Reload App & Refresh PWA Cache'}
-          style={{
-            position: 'relative',
-            color: '#ffffff',
-          }}
-        >
-          <RotateCw
-            size={14}
-            style={{
-              transition: 'transform 0.5s ease',
-              transform: isReloading ? 'rotate(360deg)' : 'none',
+        {hasUpdate && (
+          <button
+            type="button"
+            onClick={() => {
+              toastInfo('Updating devOrbit...');
+              reloadPWA();
             }}
-          />
-          {hasUpdate && (
-            <span
+            className="btn-icon"
+            title="Update available! Click to reload"
+            style={{
+              position: 'relative',
+              color: 'var(--color-accent)',
+            }}
+          >
+            <RotateCw
+              size={14}
               style={{
-                position: 'absolute',
-                top: 3,
-                right: 3,
-                width: 6,
-                height: 6,
-                borderRadius: '50%',
-                backgroundColor: 'var(--color-accent)',
+                transition: 'transform 0.5s ease',
+                transform: isReloading ? 'rotate(360deg)' : 'none',
               }}
             />
-          )}
-        </button>
-
-        {/* Fullscreen Toggle */}
-        <button
-          onClick={toggleFullscreen}
-          className="btn-icon"
-          title={isFullscreen ? 'Exit Full Screen' : 'Full Screen'}
-          style={{ color: '#ffffff' }}
-        >
-          {isFullscreen ? <Minimize size={14} /> : <Maximize size={14} />}
-        </button>
+          </button>
+        )}
       </div>
 
       {/* Animated Export Modal */}

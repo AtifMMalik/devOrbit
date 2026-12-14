@@ -21,22 +21,32 @@ import { CreateTaskPage } from './pages/CreateTaskPage';
 import { ProjectIdeasPage } from './pages/ProjectIdeasPage';
 import { CreateIdeaPage } from './pages/CreateIdeaPage';
 import { RecycleBinPage } from './pages/RecycleBinPage';
+import { DocumentationPage } from './pages/documentation/DocumentationPage';
 
-function LandingThemeGuard() {
+function LandingThemeGuard({ onPreloadSkip }) {
   const location = useLocation();
+  const isExternalRoute =
+    location.pathname === '/landing' || location.pathname.startsWith('/documentation');
 
   useEffect(() => {
     const styleEl = document.getElementById('devorbit-active-theme');
     if (styleEl) {
-      styleEl.disabled = location.pathname === '/landing';
+      styleEl.disabled = isExternalRoute;
     }
-  }, [location.pathname]);
+    if (isExternalRoute && onPreloadSkip) {
+      onPreloadSkip();
+    }
+  }, [isExternalRoute, onPreloadSkip]);
 
   return null;
 }
 
 export default function App() {
-  const [isPreloading, setIsPreloading] = useState(true);
+  const [isPreloading, setIsPreloading] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    const p = window.location.pathname;
+    return p !== '/landing' && !p.startsWith('/documentation');
+  });
 
   useEffect(() => {
     const savedFontSize = localStorage.getItem('devorbit_platform_font_size') || '15px';
@@ -48,11 +58,17 @@ export default function App() {
       <ToastProvider>
         <ExtensionProvider>
           <WorkspaceProvider>
-            {isPreloading && <AppPreloader onFinish={() => setIsPreloading(false)} minDuration={1000} />}
+            {isPreloading && <AppPreloader onFinish={() => setIsPreloading(false)} minDuration={350} />}
             <BrowserRouter>
-              <LandingThemeGuard />
+              <LandingThemeGuard onPreloadSkip={() => setIsPreloading(false)} />
               <Routes>
                 <Route path="/landing" element={<LandingPage />} />
+                <Route path="/documentation" element={<DocumentationPage section="overview" />} />
+                <Route path="/documentation/starterGuide" element={<DocumentationPage section="starterGuide" />} />
+                <Route path="/documentation/bestPractices" element={<DocumentationPage section="bestPractices" />} />
+                <Route path="/documentation/architecture" element={<DocumentationPage section="architecture" />} />
+                <Route path="/documentation/shortcuts" element={<DocumentationPage section="shortcuts" />} />
+                <Route path="/documentation/*" element={<Navigate to="/documentation" replace />} />
                 <Route path="/" element={<AppLayout />}>
                   <Route index element={<DashboardOverviewPage />} />
                   <Route path="analytics" element={<AnalyticsProfilePage />} />

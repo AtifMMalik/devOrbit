@@ -284,6 +284,7 @@ export const sanitizeWorkspaceData = (rawData) => {
       tags: cleanTags,
       todos: cleanTodos,
       testing: cleanTesting,
+      listTitles: p.listTitles && typeof p.listTitles === 'object' ? { ...p.listTitles } : {},
       customLists: cleanCustomLists,
       deletedDefaultLists: cleanDeletedDefaultLists,
       createdAt: p.createdAt || new Date().toISOString(),

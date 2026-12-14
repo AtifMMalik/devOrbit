@@ -18,12 +18,11 @@ import { useWorkspace } from '../context/WorkspaceContext';
 import { useToast } from '../context/ToastContext';
 import { useProjectStats } from '../hooks/useProjectStats';
 import { ProjectHeader } from '../components/projects/ProjectHeader';
-import { ProjectCard } from '../components/projects/ProjectCard';
+import { SubProjectCard } from '../components/projects/SubProjectCard';
 import { MarkdownSyncModal } from '../components/tasks/MarkdownSyncModal';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { Button } from '../components/common/Button';
 import { GithubIcon } from '../components/common/Icons';
-import { BrandFooter } from '../components/common/BrandFooter';
 
 export const ProjectOverviewPage = () => {
   const { projectId } = useParams();
@@ -496,143 +495,21 @@ export const ProjectOverviewPage = () => {
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
-                gap: 'var(--space-3)',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
+                gap: 'var(--space-2-5)',
               }}
             >
               {subProjects.map((child) => (
-                <ProjectCard
-                  key={child.id}
-                  project={child}
-                  onEdit={(p) => {
-                    navigate(`/project/${p.id}/overview`);
-                  }}
-                  onDelete={(id) => setDeletingSubprojectId(id)}
-                  onAddSubproject={(parentId) => onOpenNewProject(parentId)}
-                />
+                <SubProjectCard key={child.id} project={child} />
               ))}
             </div>
           ) : (
-            <div
-              style={{
-                padding: 'var(--space-6)',
-                textAlign: 'center',
-                backgroundColor: 'var(--bg-surface)',
-                borderRadius: 'var(--radius-sm)',
-                border: '1px dashed var(--border-default)',
-              }}
-            >
-              <p style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', margin: 0 }}>
-                No sub-projects under this project yet.
-              </p>
-            </div>
+            <p style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', margin: 0 }}>
+              No sub-projects yet.
+            </p>
           )}
         </div>
-
-        {/* Project Tools */}
-        <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
-          <span style={{ fontSize: 'var(--text-xs)', fontWeight: 'var(--font-weight-semibold)', color: 'var(--text-primary)', marginBottom: 'var(--space-1)' }}>
-            Project Tools
-          </span>
-          
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 'var(--space-2-5)' }}>
-            <div
-              onClick={() => navigate(`/project/${project.id}/tasks`)}
-              className="card-hoverable"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                padding: 'var(--space-2-5) var(--space-3)',
-                borderRadius: 'var(--radius-sm)',
-                backgroundColor: 'var(--bg-surface)',
-                cursor: 'pointer',
-                border: '1px solid var(--border-default)',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-                <CheckSquare size={15} style={{ color: 'var(--color-primary)' }} />
-                <span style={{ fontWeight: 'var(--font-weight-medium)', fontSize: 'var(--text-xs)', color: 'var(--text-primary)' }}>
-                  Tasks & Issues Manager
-                </span>
-              </div>
-              <ArrowRight size={13} style={{ color: 'var(--text-muted)' }} />
-            </div>
-
-            <div
-              onClick={() => setIsMarkdownSyncOpen(true)}
-              className="card-hoverable"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                padding: 'var(--space-2-5) var(--space-3)',
-                borderRadius: 'var(--radius-sm)',
-                backgroundColor: 'var(--bg-surface)',
-                cursor: 'pointer',
-                border: '1px solid var(--border-default)',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-                <FileCode size={15} style={{ color: 'var(--color-accent)' }} />
-                <span style={{ fontWeight: 'var(--font-weight-medium)', fontSize: 'var(--text-xs)', color: 'var(--text-primary)' }}>
-                  Markdown Task Sync
-                </span>
-              </div>
-              <ArrowRight size={13} style={{ color: 'var(--text-muted)' }} />
-            </div>
-
-            <div
-              onClick={() => navigate(`/project/${project.id}/notes`)}
-              className="card-hoverable"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                padding: 'var(--space-2-5) var(--space-3)',
-                borderRadius: 'var(--radius-sm)',
-                backgroundColor: 'var(--bg-surface)',
-                cursor: 'pointer',
-                border: '1px solid var(--border-default)',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-                <BookOpen size={15} style={{ color: 'var(--status-done-text)' }} />
-                <span style={{ fontWeight: 'var(--font-weight-medium)', fontSize: 'var(--text-xs)', color: 'var(--text-primary)' }}>
-                  Documentation & Notes
-                </span>
-              </div>
-              <ArrowRight size={13} style={{ color: 'var(--text-muted)' }} />
-            </div>
-
-            <div
-              onClick={() => navigate(`/project/${project.id}/analytics`)}
-              className="card-hoverable"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                padding: 'var(--space-2-5) var(--space-3)',
-                borderRadius: 'var(--radius-sm)',
-                backgroundColor: 'var(--bg-surface)',
-                cursor: 'pointer',
-                border: '1px solid var(--border-default)',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-                <TrendingUp size={15} style={{ color: 'var(--color-primary)' }} />
-                <span style={{ fontWeight: 'var(--font-weight-medium)', fontSize: 'var(--text-xs)', color: 'var(--text-primary)' }}>
-                  Progress Charts & Velocity
-                </span>
-              </div>
-              <ArrowRight size={13} style={{ color: 'var(--text-muted)' }} />
-            </div>
-          </div>
-        </div>
       </div>
-
-      {/* Brand Footer */}
-      <BrandFooter tagline="Orbit your development workflow with clarity and speed" />
 
       {/* Markdown Sync Modal */}
       <MarkdownSyncModal

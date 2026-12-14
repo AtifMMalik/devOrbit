@@ -1,0 +1,282 @@
+/* Standalone Technical Manual Aesthetic (inspired by makingsoftware.com) */
+.docs-manual-root {
+  --doc-paper: #f6f4ee;
+  --doc-paper-elevated: #fbfaf6;
+  --doc-blue: #1544c0;
+  --doc-blue-soft: rgba(21, 68, 192, 0.08);
+  --doc-blue-border: rgba(21, 68, 192, 0.24);
+  --doc-ink: #181b22;
+  --doc-ink-muted: #4b5563;
+  --doc-grid-line: rgba(21, 68, 192, 0.065);
+  --doc-masthead-bg: rgba(246, 244, 238, 0.92);
+  --doc-rail-bg: rgba(251, 250, 246, 0.6);
+  --doc-content-bg: rgba(251, 250, 246, 0.72);
+  --doc-pre-bg: #eef1f8;
+  --doc-diagram-tint: rgba(21, 68, 192, 0.06);
+
+  min-height: 100vh;
+  background-color: var(--doc-paper);
+  background-image:
+    linear-gradient(to right, var(--doc-grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--doc-grid-line) 1px, transparent 1px);
+  background-size: 24px 24px;
+  color: var(--doc-ink);
+  font-family: Georgia, 'Times New Roman', serif;
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+}
+
+.docs-manual-root[data-doc-theme='dark'] {
+  --doc-paper: #0a1120;
+  --doc-paper-elevated: #0f182c;
+  --doc-blue: #60a5fa;
+  --doc-blue-soft: rgba(96, 165, 250, 0.12);
+  --doc-blue-border: rgba(96, 165, 250, 0.26);
+  --doc-ink: #e5ecf6;
+  --doc-ink-muted: #94a3b8;
+  --doc-grid-line: rgba(96, 165, 250, 0.075);
+  --doc-masthead-bg: rgba(10, 17, 32, 0.9);
+  --doc-rail-bg: rgba(15, 24, 44, 0.65);
+  --doc-content-bg: rgba(15, 24, 44, 0.72);
+  --doc-pre-bg: #070d19;
+  --doc-diagram-tint: rgba(96, 165, 250, 0.1);
+}
+
+.docs-mono {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.docs-masthead {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background-color: var(--doc-masthead-bg);
+  backdrop-filter: blur(8px);
+  border-bottom: 1.5px solid var(--doc-blue);
+}
+
+.docs-masthead-inner {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 12px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.docs-shell {
+  max-width: 1240px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  border-left: 1px solid var(--doc-blue-border);
+  border-right: 1px solid var(--doc-blue-border);
+  min-height: calc(100vh - 56px);
+}
+
+.docs-rail {
+  border-right: 1px solid var(--doc-blue-border);
+  padding: 28px 20px;
+  position: sticky;
+  top: 56px;
+  height: calc(100vh - 56px);
+  overflow-y: auto;
+  background-color: var(--doc-rail-bg);
+}
+
+.docs-rail-link {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 8px 10px;
+  text-decoration: none;
+  color: var(--doc-ink-muted);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12.5px;
+  border: 1px solid transparent;
+  margin-bottom: 4px;
+  transition: all 0.15s ease;
+}
+
+.docs-rail-link:hover {
+  color: var(--doc-blue);
+  border-color: var(--doc-blue-border);
+  background-color: var(--doc-blue-soft);
+}
+
+.docs-rail-link.active {
+  color: var(--doc-blue);
+  font-weight: 600;
+  border-color: var(--doc-blue);
+  background-color: var(--doc-blue-soft);
+}
+
+.docs-content-area {
+  position: relative;
+  padding: 40px 56px 80px;
+  background-color: var(--doc-content-bg);
+}
+
+.docs-article {
+  max-width: 72ch;
+}
+
+.docs-article h1 {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: clamp(1.75rem, 3vw, 2.5rem);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--doc-blue);
+  margin: 0 0 14px;
+  font-weight: 700;
+}
+
+.docs-article h2 {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 1.25rem;
+  color: var(--doc-blue);
+  margin: 44px 0 14px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--doc-blue-border);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.docs-article h3 {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 1rem;
+  color: var(--doc-ink);
+  margin: 26px 0 8px;
+}
+
+.docs-article p {
+  font-size: 1.05rem;
+  margin: 0 0 16px;
+  text-align: justify;
+  hyphens: auto;
+  color: var(--doc-ink);
+}
+
+.docs-article ul,
+.docs-article ol {
+  margin: 0 0 20px;
+  padding-left: 22px;
+}
+
+.docs-article li {
+  margin-bottom: 8px;
+  font-size: 1.02rem;
+}
+
+.docs-article code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.86em;
+  color: var(--doc-blue);
+  background-color: var(--doc-blue-soft);
+  padding: 2px 6px;
+  border: 1px solid var(--doc-blue-border);
+}
+
+.docs-figure {
+  position: relative;
+  margin: 32px 0;
+  border: 1.5px solid var(--doc-blue);
+  background-color: var(--doc-paper-elevated);
+  padding: 24px 36px 20px 24px;
+}
+
+.docs-figure-tag {
+  position: absolute;
+  right: 8px;
+  top: 14px;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: var(--doc-blue);
+  text-transform: uppercase;
+  user-select: none;
+}
+
+.docs-figcaption {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--doc-blue-border);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11.5px;
+  color: var(--doc-ink-muted);
+}
+
+.docs-callout {
+  border: 1px solid var(--doc-blue);
+  border-left: 4px solid var(--doc-blue);
+  background-color: var(--doc-blue-soft);
+  padding: 16px 20px;
+  margin: 24px 0;
+}
+
+.docs-callout-title {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--doc-blue);
+  margin-bottom: 6px;
+}
+
+.docs-pre {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12.5px;
+  line-height: 1.6;
+  background-color: var(--doc-pre-bg);
+  border: 1px solid var(--doc-blue-border);
+  color: var(--doc-ink);
+  padding: 16px 18px;
+  overflow-x: auto;
+  margin: 18px 0;
+}
+
+.docs-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 20px 0 28px;
+  font-size: 13.5px;
+}
+
+.docs-table th,
+.docs-table td {
+  border: 1px solid var(--doc-blue-border);
+  padding: 10px 12px;
+  text-align: left;
+}
+
+.docs-table th {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--doc-blue);
+  background-color: var(--doc-blue-soft);
+}
+
+@media (max-width: 900px) {
+  .docs-shell {
+    grid-template-columns: 1fr;
+  }
+  .docs-rail {
+    position: static;
+    height: auto;
+    border-right: none;
+    border-bottom: 1px solid var(--doc-blue-border);
+  }
+  .docs-content-area {
+    padding: 28px 20px 60px;
+  }
+  .docs-article p {
+    text-align: left;
+  }
+}

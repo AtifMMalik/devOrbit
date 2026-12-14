@@ -1198,6 +1198,34 @@ export const WorkspaceProvider = ({ children }) => {
     }));
   }, []);
 
+  const renameProjectList = useCallback((projectId, listKeyOrId, newTitle) => {
+    const cleanTitle = (newTitle || '').trim();
+    if (!cleanTitle) return;
+    setData((prev) => ({
+      ...prev,
+      projects: prev.projects.map((p) => {
+        if (p.id !== projectId) return p;
+        if (listKeyOrId === 'todos' || listKeyOrId === 'testing') {
+          return {
+            ...p,
+            listTitles: {
+              ...(p.listTitles || {}),
+              [listKeyOrId]: cleanTitle,
+            },
+            updatedAt: new Date().toISOString(),
+          };
+        }
+        return {
+          ...p,
+          customLists: (p.customLists || []).map((l) =>
+            l.id === listKeyOrId ? { ...l, title: cleanTitle } : l
+          ),
+          updatedAt: new Date().toISOString(),
+        };
+      }),
+    }));
+  }, []);
+
   const addCustomListItem = useCallback((projectId, listId, text) => {
     const newItem = {
       id: generateId('item'),
@@ -1666,6 +1694,7 @@ export const WorkspaceProvider = ({ children }) => {
         getProjectCustomLists,
         addCustomList,
         deleteCustomList,
+        renameProjectList,
         addCustomListItem,
         toggleCustomListItem,
         updateCustomListItem,

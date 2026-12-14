@@ -29,6 +29,7 @@ import { MarkdownSyncModal } from '../components/tasks/MarkdownSyncModal';
 import { MarkdownRenderer } from '../components/common/MarkdownRenderer';
 import { CreateFeedPostModal } from '../components/common/CreateFeedPostModal';
 import { Shimmer } from '../components/common/Shimmer';
+import { LinkPreviewCard } from '../components/feed/LinkPreviewCard';
 
 export const FeedPostCardSkeleton = () => {
   return (
@@ -633,6 +634,15 @@ export const ProjectFeedPage = () => {
                         </span>
                       )}
                     </div>
+
+                    {/* WhatsApp-style Rich Link Preview Card (for non-YouTube URLs) */}
+                    {item.url && !ytId && (
+                      <LinkPreviewCard
+                        url={item.url}
+                        fallbackTitle={item.title}
+                        fallbackDescription={item.description}
+                      />
+                    )}
 
                     {/* Video Embed */}
                     {ytId && (

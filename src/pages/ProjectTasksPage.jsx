@@ -46,6 +46,7 @@ export const ProjectTasksPage = () => {
     getProjectCustomLists,
     addCustomList,
     deleteCustomList,
+    renameProjectList,
     addCustomListItem,
     toggleCustomListItem,
     updateCustomListItem,
@@ -223,6 +224,8 @@ export const ProjectTasksPage = () => {
   const showTodos = !deletedDefaultLists.includes('todos');
   const showTesting = !deletedDefaultLists.includes('testing');
   const customLists = getProjectCustomLists(project.id);
+  const todosTitle = project.listTitles?.todos || 'To Dos';
+  const testingTitle = project.listTitles?.testing || 'Testing';
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
@@ -261,32 +264,34 @@ export const ProjectTasksPage = () => {
 
         {/* Checklists Sections: To Dos, Testing, and Custom Lists (Requirement 12) */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2-5)', marginTop: 'var(--space-3)' }}>
-          {/* 1. To Dos Section (Default - can be deleted) */}
+          {/* 1. To Dos Section (Default - can be deleted or renamed) */}
           {showTodos && (
             <ProjectChecklistSection
-              title="To Dos"
+              title={todosTitle}
               type="todos"
               items={getProjectTodos(project.id)}
               onAdd={(text) => addProjectTodo(project.id, text)}
               onToggle={(todoId) => toggleProjectTodo(project.id, todoId)}
               onUpdate={(todoId, newText) => updateProjectTodo(project.id, todoId, newText)}
               onDelete={(todoId) => setDeletingChecklistItem({ id: todoId, type: 'todos' })}
-              onDeleteList={() => setDeletingList({ type: 'default', id: 'todos', title: 'To Dos' })}
+              onDeleteList={() => setDeletingList({ type: 'default', id: 'todos', title: todosTitle })}
+              onRenameList={(newTitle) => renameProjectList(project.id, 'todos', newTitle)}
               placeholder="Add a to-do item (e.g. review PR, check schema migration)..."
             />
           )}
 
-          {/* 2. Testing Section (Default - can be deleted) */}
+          {/* 2. Testing Section (Default - can be deleted or renamed) */}
           {showTesting && (
             <ProjectChecklistSection
-              title="Testing"
+              title={testingTitle}
               type="testing"
               items={getProjectTesting(project.id)}
               onAdd={(text) => addProjectTesting(project.id, text)}
               onToggle={(testId) => toggleProjectTesting(project.id, testId)}
               onUpdate={(testId, newText) => updateProjectTesting(project.id, testId, newText)}
               onDelete={(testId) => setDeletingChecklistItem({ id: testId, type: 'testing' })}
-              onDeleteList={() => setDeletingList({ type: 'default', id: 'testing', title: 'Testing' })}
+              onDeleteList={() => setDeletingList({ type: 'default', id: 'testing', title: testingTitle })}
+              onRenameList={(newTitle) => renameProjectList(project.id, 'testing', newTitle)}
               placeholder="Add a test case item (e.g. Test cart JSON formatting, Test responsive slider)..."
             />
           )}
@@ -303,6 +308,7 @@ export const ProjectTasksPage = () => {
               onUpdate={(itemId, newText) => updateCustomListItem(project.id, cl.id, itemId, newText)}
               onDelete={(itemId) => setDeletingChecklistItem({ id: itemId, type: 'custom', listId: cl.id })}
               onDeleteList={() => setDeletingList({ type: 'custom', id: cl.id, title: cl.title })}
+              onRenameList={(newTitle) => renameProjectList(project.id, cl.id, newTitle)}
               placeholder={`Add item to ${cl.title}...`}
             />
           ))}
@@ -374,21 +380,18 @@ export const ProjectTasksPage = () => {
                 </div>
               </form>
             ) : (
-              <div style={{ width: '100%', margin: '6px 0' }}>
+              <div>
                 <Button
-                  variant="primary"
+                  variant="ghost"
+                  size="sm"
                   icon={Plus}
                   onClick={() => setIsAddingList(true)}
                   style={{
-                    width: '100%',
-                    padding: '10px 18px',
-                    justifyContent: 'center',
                     fontSize: 'var(--text-xs)',
-                    fontWeight: 'var(--font-weight-bold, 700)',
-                    letterSpacing: '0.02em',
+                    color: 'var(--text-secondary)',
                   }}
                 >
-                  Add List
+                  Add Checklist
                 </Button>
               </div>
             )}
@@ -413,11 +416,6 @@ export const ProjectTasksPage = () => {
               />
             </div>
           )}
-        </div>
-
-        {/* Brand Footer at end of Workspace screen */}
-        <div style={{ marginTop: 'auto', paddingTop: 'var(--space-6)', width: '100%' }}>
-          <BrandFooter />
         </div>
       </div>
 

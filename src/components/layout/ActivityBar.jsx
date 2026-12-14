@@ -9,6 +9,7 @@ import {
   Trash2,
   Settings,
   Rocket,
+  BookOpen,
   Sun,
   Moon,
   PanelLeftClose,
@@ -268,6 +269,14 @@ export const ActivityBar = ({
           icon={isDark ? Sun : Moon}
           label={isDark ? 'Switch to Light Theme' : 'Switch to Dark Theme'}
           onClick={toggleTheme}
+        />
+
+        {/* External Documentation */}
+        <ActivityBarButton
+          icon={BookOpen}
+          label="Documentation Manual"
+          active={location.pathname.startsWith('/documentation')}
+          onClick={() => window.open('/documentation', '_blank', 'noopener,noreferrer')}
         />
 
         {/* Landing Page */}
